@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>매일 팟캐스트</title>
+<meta name="theme-color" content="#4a0d27">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="description" content="매일 올라오는 경제, 투자 전략, AI 팟캐스트를 한 곳에서 듣는 플레이어">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff3ee,#1c0a12);--front:light-dark(#f8c4ad,#43122a);--ink:light-dark(#2b0f1c,#fbe2d8);
+--soft:light-dark(#6d3f4b,#d3a4a0);--line:light-dark(#eab9a6,#5b2a3e);--deep:light-dark(#4a0d27,#5e1535);
+--ondeep:#ffe9de;--ondeepsoft:#e9b7ac;--hi:#ffe600;--onhi:#2b0f1c;--mark:light-dark(#a3123f,#ff9bb0);--ok:light-dark(#1f6b3a,#8fe0ad);--bad:light-dark(#a3123f,#ff9bb0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.65 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere;overflow-x:clip;display:flex;flex-direction:column}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{width:100%;max-width:860px;margin-inline:auto;padding-inline:18px}
+main{flex:1 0 auto;padding-bottom:28px}
+
+header{background:var(--front)}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;white-space:nowrap;padding-top:12px}
+h1{font-size:16px;font-weight:700;margin:0}
+nav{display:flex;gap:4px}
+nav a{display:flex;align-items:center;min-height:44px;padding-inline:12px;border-radius:22px;color:var(--ink);text-decoration:none;font-weight:500;font-size:16px}
+nav a[aria-current=page]{background:var(--ink);color:var(--front)}
+.kinds{display:flex;gap:6px;padding-top:14px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin-inline:-18px;padding-inline:18px}
+.kinds::-webkit-scrollbar{display:none}
+.kinds button{flex:1 0 auto;position:relative;min-height:46px;padding-inline:14px;border-radius:23px;border:2px solid var(--ink);font-size:16px;font-weight:700;white-space:nowrap}
+.kinds button[aria-selected=true]{background:var(--ink);color:var(--front)}
+.kinds button:disabled{opacity:.4;cursor:default}
+.kinds button[data-new]::after{content:"";position:absolute;top:6px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--mark)}
+.kinds button[aria-selected=true][data-new]::after{background:var(--hi)}
+.pick{display:flex;gap:8px;padding-top:10px;align-items:center}
+.pick select,.pick button{min-height:44px;border-radius:8px;font-size:16px;font-weight:500;border:2px solid var(--ink);background:transparent}
+.pick select{flex:1 1 auto;padding-inline:12px;min-width:0}
+.pick button{flex:none;width:48px;font-size:22px;line-height:1}
+.pick button:disabled{opacity:.35;cursor:default}
+.pick #len{flex:none;font-size:15px;color:var(--soft);white-space:nowrap}
+.pick select option{color:#2b0f1c;background:#fff}
+#line,#savedhead{font-size:clamp(26px,6.2vw,44px);line-height:1.22;font-weight:700;margin:0;padding-block:20px 22px;text-wrap:balance}
+#line[lang=en]{font-family:"IBM Plex Sans KR",system-ui,sans-serif;letter-spacing:-.01em}
+#scene{margin:-10px 0 0;padding-bottom:18px;max-width:36em;font-size:17px}
+#more,#orig{display:inline-block;min-height:44px;padding-block:10px;margin:-14px 0 14px;font-size:16px;font-weight:700;color:inherit;text-decoration:underline;text-underline-offset:5px}
+#more+#orig{margin-inline-start:16px}
+#savedhead,#boardhead{padding-bottom:8px}
+.sum{margin:0;padding-bottom:18px;max-width:36em}
+#brief{margin:-6px 0 0;padding:0 0 22px 1.1em;max-width:38em;font-size:17px;font-weight:500}
+#brief li{margin-bottom:6px}
+#brief::before{content:"오늘 이것만";display:block;margin:0 0 6px -1.1em;font-size:14px;font-weight:700;color:var(--soft);letter-spacing:.02em}
+#brief[data-h="핵심 세 줄"]::before{content:"핵심 세 줄"}
+#phr{margin:-6px 0 0;padding:0 0 18px;list-style:none;max-width:38em}
+#phr::before{content:"핵심 표현";display:block;margin:0 0 8px;font-size:14px;font-weight:700;color:var(--soft);letter-spacing:.02em}
+#phr li{margin-bottom:10px}
+#phr b{display:block;font-weight:700;font-size:18px;line-height:1.4}
+#phr span{display:block;color:var(--soft);font-size:15px}
+#srcs{padding-block:22px 6px;border-top:1px solid var(--line);margin-top:4px}
+#srcs h2{margin:0 0 10px;font-size:18px}
+#srcs ul{margin:0;padding-inline-start:1.1em;font-size:16px;max-width:38em}
+#srcs li{margin-bottom:8px}
+#srcs a{color:var(--mark);text-decoration-thickness:1px;text-underline-offset:4px}
+.bd h2{font-size:22px;line-height:1.3;margin:28px 0 8px}
+.bd h3{font-size:18px;margin:22px 0 6px}
+.bd p{margin:0 0 10px;max-width:40em}
+.bd ul{margin:0 0 12px;padding-inline-start:1.2em;max-width:40em}
+.bd .tw{overflow-x:auto;margin:6px 0 16px;-webkit-overflow-scrolling:touch}
+.bd table{border-collapse:collapse;min-width:100%;font-size:15px;line-height:1.45}
+.bd th,.bd td{border:1px solid var(--line);padding:6px 9px;vertical-align:top;text-align:start;min-width:9em;max-width:22em}
+.bd th{background:var(--front);font-weight:700;white-space:nowrap}
+.bd .meta{color:var(--soft);font-size:15px}
+.go{display:inline-flex;align-items:center;min-height:52px;padding-inline:22px;margin-bottom:24px;border-radius:26px;background:var(--deep);color:var(--ondeep);font-weight:700}
+.go:disabled{opacity:.45;cursor:default}
+
+.ch{border-bottom:1px solid var(--line)}
+.ch h2{margin:0;font-size:18px;font-weight:700;line-height:1.35;display:flex}
+.ch h2 .play{flex:1;display:grid;grid-template-columns:3.4em minmax(0,1fr);align-items:baseline;text-align:start;min-height:56px;padding-block:14px;font-weight:700}
+.ch h2 .play span:first-child{font-weight:400;font-size:16px;color:var(--soft);font-variant-numeric:tabular-nums}
+.ch.now h2 .play{color:var(--mark)}
+.ch .fold{flex:none;min-width:64px;min-height:44px;font-size:15px;font-weight:400;color:var(--soft);text-align:end}
+.ch .mk::after{content:"";display:inline-block;width:18px;height:9px;margin-inline-start:8px;background:var(--hi);border-radius:2px;vertical-align:middle}
+.txt{padding:0 0 20px}
+.txt p{margin:0 0 10px;max-width:38em}
+.txt p.H,.txt p.B{font-weight:700}
+.txt p .who{display:inline-block;font-size:13px;font-weight:700;color:var(--soft);margin-inline-end:8px;vertical-align:1px}
+.txt p.K .s,.txt p.Y .s{color:var(--soft);font-weight:400}
+.txt p.Y .s{font-style:italic}
+.txt p[lang=en]{letter-spacing:-.005em}
+.s{cursor:pointer;border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone;padding-block:2px}
+.s:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
+.s.f{background:var(--hi);color:var(--onhi)}
+.s.on{text-decoration:underline;text-decoration-color:var(--mark);text-decoration-thickness:3px;text-underline-offset:5px}
+.s.f.on{text-decoration-color:#a3123f}
+#lock,#diag{padding-block:20px;border-bottom:1px solid var(--line)}
+#lock p,#diag p{margin:0 0 12px;max-width:38em;font-size:16px}
+#lock #lockt,#diag h2{font-size:18px;font-weight:700;line-height:1.35;margin:0 0 6px}
+#lock #addr{user-select:all;-webkit-user-select:all;color:var(--mark)}
+#diag dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 14px;margin:0 0 14px;font-size:15px;max-width:40em}
+#diag dt{color:var(--soft);white-space:nowrap}
+#diag dd{margin:0}
+#diag dd.ok{color:var(--ok);font-weight:500}
+#diag dd.bad{color:var(--bad);font-weight:500}
+#diag #advice{font-weight:500}
+#diag pre{white-space:pre-wrap;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;background:light-dark(#ffe9de,#2a0d1b);padding:10px 12px;border-radius:8px;max-width:40em;user-select:all;-webkit-user-select:all}
+.note{color:var(--soft);font-size:15px;margin:18px 0 0}
+#setup{padding-block:24px;border-bottom:1px solid var(--line)}
+#setup h2{font-size:20px;margin:0 0 10px}
+#setup p,#setup li{max-width:38em;font-size:16px}
+#setup ol{padding-inline-start:1.3em;margin:0 0 16px}
+#setup label{display:block;font-weight:700;margin:14px 0 6px}
+#setup input{display:block;width:100%;max-width:38em;min-height:48px;padding:8px 12px;font-size:16px;border:2px solid var(--ink);border-radius:8px;background:transparent}
+#setup .acts{margin-top:16px}
+#setup #ghmsg{font-weight:500;margin-top:12px}
+#setup a{color:var(--mark)}
+#arch{margin-top:36px}#arch button{min-height:44px;color:var(--soft);text-decoration:underline;text-underline-offset:4px;font-size:15px}
+
+.filter{display:flex;flex-wrap:wrap;gap:8px;padding-top:18px}
+.filter button{min-height:44px;padding-inline:14px;border-radius:22px;border:1.5px solid var(--line);font-size:15px}
+.filter button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.clip{padding-block:22px;border-bottom:1px solid var(--line)}
+.clip .where{font-size:15px;color:var(--soft);margin:0 0 6px}
+.clip.now .where{color:var(--mark);font-weight:700}
+.clip blockquote{margin:0 0 12px;max-width:38em}
+.clip blockquote span{background:var(--hi);color:var(--onhi);box-decoration-break:clone;-webkit-box-decoration-break:clone;padding-block:2px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.acts button,.acts a{display:inline-flex;align-items:center;min-height:44px;padding-inline:16px;border-radius:8px;border:1.5px solid var(--line);font-size:15px;font-weight:500;color:inherit;text-decoration:none}
+.acts .p{background:var(--deep);color:var(--ondeep);border-color:var(--deep)}
+.acts [aria-pressed=true]{background:var(--hi);color:var(--onhi);border-color:var(--hi)}
+.acts .del{border-color:transparent;color:var(--soft)}
+.memo{display:block;width:100%;max-width:38em;min-height:44px;margin-top:10px;padding:8px 12px;font-size:16px;border:1.5px solid var(--line);border-radius:8px;background:transparent}
+.memo::placeholder{color:var(--soft);opacity:1}
+.clip .cov{margin:12px 0 0;font-size:16px;font-weight:500}
+.clip .cov button{text-decoration:underline;text-underline-offset:4px;min-height:44px;color:var(--mark);font-weight:700}
+.empty{padding-block:28px;max-width:34em}
+
+#dock{position:sticky;bottom:0;z-index:5;background:var(--deep);color:var(--ondeep);padding-block:10px 14px}
+#dock :focus-visible{outline-color:var(--hi)}
+#dock .wrap{display:grid;gap:8px}
+.lab{display:flex;justify-content:space-between;gap:12px;font-size:14px;line-height:1.4}
+#what{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#time{flex:none;font-variant-numeric:tabular-nums;color:var(--ondeepsoft)}
+.strip{position:relative;height:30px}
+.strip .segs,.strip .fl{position:absolute;inset:9px 0;pointer-events:none}
+.segs i{position:absolute;top:0;bottom:0;background:#8d4a63;border-radius:2px;overflow:hidden}
+.segs i b{position:absolute;inset:0;width:0;background:var(--ondeep)}
+.fl i{position:absolute;top:-5px;height:5px;background:var(--hi)}
+#head{position:absolute;top:2px;bottom:2px;width:3px;margin-left:-1.5px;background:#fff;border-radius:2px;pointer-events:none}
+#seek{position:absolute;inset:-7px 0;width:100%;height:44px;margin:0;opacity:0;cursor:pointer}
+.strip:has(#seek:focus-visible){outline:3px solid var(--hi);outline-offset:2px}
+.ctl{display:grid;grid-template-columns:1fr 1fr 64px 1fr 1fr;gap:6px;align-items:center}
+.ctl button,.ctl select{white-space:nowrap;letter-spacing:-.02em;min-height:48px;border-radius:8px;background:#ffffff1f;font-size:min(15px,3.9vw);font-weight:500;text-align:center;border:0;width:100%;padding:0}
+.ctl select{appearance:none;-webkit-appearance:none;text-align-last:center}
+.ctl option{color:#2b0f1c;background:#fff}
+#play{width:64px;height:64px;border-radius:50%;background:var(--ondeep);color:#4a0d27;display:grid;place-items:center}
+#play svg{width:28px;height:28px;fill:currentColor}
+#flag{min-height:52px;border-radius:8px;background:var(--hi);color:var(--onhi);font-weight:700;font-size:18px}
+#swap{min-height:52px;border-radius:8px;background:var(--ondeep);color:#4a0d27;font-weight:700;font-size:17px}
+.xtra{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.xtra button{min-height:44px;padding-inline:14px;border-radius:8px;background:#ffffff1f;font-size:15px;font-weight:500}
+.xtra button[aria-pressed=true]{background:var(--ondeep);color:#4a0d27}
+.xtra button:disabled{opacity:.5;cursor:default}
+#pc,#pv{position:fixed;left:-9999px;top:0;width:64px;height:36px;opacity:0;pointer-events:none}
+#pv:fullscreen{position:static;left:auto;width:100%;height:100%;opacity:1;background:#4a0d27;object-fit:contain}
+#dock button:disabled{opacity:.45;cursor:default}
+#toast{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:15px;min-height:44px}
+#toast span{flex:1 1 9em}
+#toast button{min-height:44px;padding-inline:14px;border-radius:8px;background:#ffffff1f;font-weight:500}
+#toast button[aria-pressed=true]{background:var(--hi);color:var(--onhi)}
+@media(min-width:720px){
+ #dock .wrap{grid-template-columns:minmax(0,1fr) 190px;column-gap:14px}
+ .lab,.strip,#toast,.xtra{grid-column:1/-1}
+ #flag,#swap{height:64px}
+}
+@media(prefers-reduced-motion:no-preference){.s.f{transition:background-color .25s}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <h1>매일 팟캐스트</h1>
+      <nav><a href="#listen" id="tabL">듣기</a><a href="#saved" id="tabS">표시한 부분</a><a href="#board" id="tabB">현황판</a></nav>
+    </div>
+    <div id="frontL">
+      <div class="kinds" id="kinds" role="tablist" aria-label="팟캐스트 종류">
+        <button role="tab" data-k="kr">국내</button><button role="tab" data-k="world">해외</button><button role="tab" data-k="strategy">전략</button><button role="tab" data-k="ai">AI</button><button role="tab" data-k="en" hidden>영어 기록</button>
+      </div>
+      <div class="pick">
+        <button id="prev" aria-label="이전 회차">‹</button>
+        <select id="date" aria-label="날짜"></select>
+        <button id="next" aria-label="다음 회차">›</button>
+        <span id="len"></span>
+      </div>
+      <p id="line">불러오는 중이에요</p>
+      <p id="scene" hidden></p>
+      <a id="more" target="_blank" rel="noopener" hidden>전략을 자세히 정리한 문서 보기</a>
+      <a id="orig" target="_blank" rel="noopener" hidden>표시와 메모는 원래 페이지에서</a>
+      <ul id="brief" aria-label="오늘 이것만" hidden></ul>
+      <ul id="phr" aria-label="핵심 표현" hidden></ul>
+    </div>
+    <div id="frontS" hidden>
+      <p id="savedhead">표시한 부분만 이어 듣기</p>
+      <p class="sum" id="sum"></p>
+      <button class="go" id="all">모두 이어 듣기</button>
+    </div>
+    <div id="frontB" hidden>
+      <p id="boardhead">현황판</p>
+      <p class="sum" id="boardsum">핵심 숫자, 이어지는 이야기, 느린 변화, 다음에 볼 일정. 회차를 만들 때마다 고쳐요.</p>
+    </div>
+  </div>
+</header>
+<main>
+  <div class="wrap" id="viewL">
+    <section id="setup" hidden>
+      <h2>자료 창고 연결</h2>
+      <p>이 앱은 음성과 대본을 내 비공개 GitHub 저장소에서 읽고, 관심 표시와 들은 자리를 거기에 저장해요. 그래서 처음 한 번 토큰을 넣어야 해요. 토큰은 이 기기의 브라우저에만 저장돼요.</p>
+      <ol>
+        <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub 토큰 만들기</a>를 열어요 (Fine-grained token).</li>
+        <li>Repository access에서 Only select repositories를 고르고 아래 저장소를 선택해요.</li>
+        <li>Permissions의 Repository permissions에서 Contents를 Read and write로 바꿔요.</li>
+        <li>Expiration은 가장 길게 두고 Generate token을 누른 뒤, 나온 토큰(github_pat_로 시작)을 아래에 붙여 넣어요.</li>
+      </ol>
+      <label for="ghrepo">저장소</label><input id="ghrepo" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="아이디/저장소 이름">
+      <label for="ghtoken">토큰</label><input id="ghtoken" type="password" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="github_pat_...">
+      <div class="acts"><button class="p" id="ghgo">연결</button><button class="del" id="ghx" hidden>닫기</button></div>
+      <p id="ghmsg"></p>
+    </section>
+    <section id="lock" hidden>
+      <p id="lockt">화면을 끄고 들으려면 브라우저에서 열어 주세요</p>
+      <p>다른 앱 안의 화면에서는 화면이 꺼지면 소리가 멈출 수 있고, 작은 창도 열리지 않아요. 주소를 복사해 크롬이나 삼성 인터넷에 붙여 넣고, 홈 화면에 추가하면 앱처럼 쓸 수 있어요.</p>
+      <p id="addr" hidden></p>
+      <div class="acts"><button class="p" id="copy">주소 복사</button><button class="del" id="lockx">닫기</button></div>
+    </section>
+    <section id="diag" hidden>
+      <h2>작은 창과 잠금 화면 진단</h2>
+      <p id="advice"></p>
+      <dl id="dl"></dl>
+      <div class="acts"><button class="p" id="dpip">작은 창 다시 시도</button><button id="dfs" hidden>전체 화면으로 띄우기</button><button id="dcopy">결과 복사</button><button class="del" id="dclose">닫기</button></div>
+      <pre id="dtext" hidden></pre>
+    </section>
+    <div id="chapters"></div><p class="note" id="msg"></p>
+    <section id="srcs" hidden><h2>출처</h2><ul id="srcl"></ul></section>
+    <p class="note" id="arch"><button id="enarch">지난 영어 팟캐스트 기록 보기</button></p></div>
+  <div class="wrap bd" id="viewB" hidden>
+    <div id="board"></div>
+    <p class="empty" id="boardempty">아직 현황판이 없어요. 다음 회차를 만들 때 채워져요.</p>
+  </div>
+  <div class="wrap" id="viewS" hidden>
+    <div class="filter" id="filter">
+      <button data-f="all">전체</button><button data-f="deeper">더 다뤄 달라고 한 것</button><button data-f="open">아직 다시 안 다룬 것</button>
+    </div>
+    <div id="clips"></div>
+    <p class="empty" id="empty">경제 회차를 듣다가 관심 가는 대목에서 노란 버튼을 누르면 바로 앞 20초쯤이 여기에 모여요. 계속 흥미로우면 한 번 더 눌러 늘리면 돼요. 다음 회차를 만들 때 이 목록을 먼저 읽고 새 소식이나 더 깊은 설명을 준비해요. 영어와 AI 회차의 표시는 각자 원래 페이지에서 남겨요.</p>
+  </div>
+</main>
+<div id="dock">
+  <div class="wrap">
+    <div id="toast" role="status" hidden><span id="tt"></span><button id="tdeep" aria-pressed="false">더 다뤄줘</button><button id="tundo">취소</button></div>
+    <div class="lab"><span id="what"></span><span id="time">0:00</span></div>
+    <div class="strip"><div class="segs" id="segs"></div><div class="fl" id="fl"></div><div id="head"></div>
+      <input type="range" id="seek" min="0" max="100" step="1" value="0" aria-label="재생 위치"></div>
+    <div class="ctl">
+      <button id="b10">10초 전</button><button id="b5">5초 전</button>
+      <button id="play" aria-label="재생"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="ico" d="M7 4l13 8-13 8z"/></svg></button>
+      <button id="f10">10초 뒤</button>
+      <select id="rate" aria-label="재생 속도"><option value="0.8">0.8배</option><option value="0.9">0.9배</option><option value="1" selected>1배</option><option value="1.2">1.2배</option><option value="1.4">1.4배</option><option value="1.6">1.6배</option><option value="2">2배</option></select>
+    </div>
+    <button id="flag">관심 표시</button>
+    <button id="swap" hidden>지금 보는 회차 듣기</button>
+    <div class="xtra"><button id="auto" aria-pressed="true">다음 편 이어서</button><button id="pip" aria-pressed="false">작은 창으로 듣기</button><button id="diagb" aria-pressed="false">진단</button><button id="setb">연결 설정</button></div>
+  </div>
+</div>
+<audio id="au" preload="metadata"></audio>
+<canvas id="pc" width="640" height="360" aria-hidden="true"></canvas><video id="pv" muted playsinline aria-hidden="true"></video>
+<script>
+{
+const $=i=>document.getElementById(i), au=$('au');
+const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const mmss=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const span=s=>{s=Math.round(s);return s<60?s+'초':Math.floor(s/60)+'분'+(s%60?' '+s%60+'초':'')};
+/* 종류: 국내, 해외, 전략(경제 플레이어의 원래 세 편), 영어 네트워킹, AI 10분 브리핑 */
+const ORDER=['kr','world','strategy','en','ai'], RANK=Object.fromEntries(ORDER.map((k,i)=>[k,i]));
+const ED={kr:'국내편',world:'해외편',strategy:'투자 전략편',en:'영어 네트워킹',ai:'AI 10분 브리핑'};
+/* 영어 네트워킹은 2026-12-27에 중단: 탭, 처음 고르기, 이어 듣기에서 빼고, 맨 아래 '지난 영어 팟캐스트 기록' 링크로만 연다 */
+const TAB=k=>k!=='en';
+const ARTIST={kr:'매일 경제 팟캐스트',world:'매일 경제 팟캐스트',strategy:'투자 전략 팟캐스트',en:'영어 네트워킹 팟캐스트',ai:'AI 10분 브리핑 팟캐스트'};
+const WHO_EN={N:'진행자',A:'상대',B:'나',K:'풀이',Y:'내 차례'};
+const eco=k=>k==='kr'||k==='world'||k==='strategy';
+const day=(d,w)=>{const[y,m,n]=String(d).split('-').map(Number);return m+'월 '+n+'일'+(w?' ('+'일월화수목금토'[new Date(y,m-1,n).getDay()]+')':'')};
+const mem={get(k){try{return JSON.parse(localStorage.getItem('pod.'+k))}catch{return null}},set(k,v){try{localStorage.setItem('pod.'+k,JSON.stringify(v))}catch{}}};
+const safeUrl=u=>/^https:\/\/claude\.ai\/[^\s"'<>]*$/.test(u||'')?u:'';
+
+let db=null, eps=new Map(), flags=new Map(), prog=new Map(), scripts=new Map(), board=new Map();
+let cur=null;            // 화면에 보이는 회차 id
+let live=null;           // 오디오에 올라간 회차 id
+let kind=mem.get('kind')||'kr';  // 위쪽 탭
+let queue=null, qi=0;    // 표시한 부분만 듣는 중이면 flag id 목록
+let filter=mem.get('filter')||'all', opened=new Set(), si=-1, want=null, blobs=new Map(), fetching=new Set(), saving=0;
+let auto=mem.get('auto')!==false;
+
+/* 저장 */
+const path=(c,id)=>c+'/'+id;
+async function put(c,id,v){
+  if(!db)return false;
+  try{await db.doc(path(c,id)).set(v);return true}catch(e){say('저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.');return false}
+}
+async function drop(c,id){if(db)try{await db.doc(path(c,id)).delete()}catch(e){say('지우지 못했어요. 다시 눌러 주세요.')}}
+const check=(id,v)=>{if(db)db.doc('checks/'+id).set({at:new Date().toISOString(),...v}).catch(()=>{})};
+
+async function script(id){
+  if(scripts.has(id))return scripts.get(id);
+  if(!db)return null;
+  const s=await db.doc(path('scripts',id)).get();
+  if(!s.exists)return null;
+  const v=JSON.parse(s.data().json);
+  if(!Array.isArray(v.lines))return null;
+  scripts.set(id,v);return v;
+}
+
+/* 회차 고르기 */
+const ordered=()=>[...eps.values()].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:RANK[a.edition]-RANK[b.edition]);
+const byKind=k=>ordered().filter(x=>x.edition===k);
+const isDone=id=>!!(prog.get(id)||mem.get('pos.'+id))?.done;
+const playable=e=>!!e&&e.audio!==false&&!!url(e);
+function drawPick(){
+  const e=eps.get(cur);if(e)kind=e.edition;mem.set('kind',kind);
+  const latest=ordered()[0]?.date;
+  for(const b of $('kinds').children){
+    const k=b.dataset.k,l=byKind(k);
+    b.disabled=!l.length;b.setAttribute('aria-selected',k===kind);b.hidden=!TAB(k)&&k!==kind;
+    b.toggleAttribute('data-new',l.some(x=>x.date===latest&&playable(x)&&!isDone(x.id)));
+  }
+  const l=byKind(kind),dates=l.map(x=>x.date),sel=$('date');
+  if(sel.dataset.k!==kind+'|'+dates.join()){sel.replaceChildren(...dates.map(d=>{const o=mk('option','',day(d,1));o.value=d;return o}));sel.dataset.k=kind+'|'+dates.join()}
+  if(e){sel.value=e.date;const i=dates.indexOf(e.date);$('prev').disabled=i>=dates.length-1;$('next').disabled=i<=0;$('len').textContent=Math.round(e.dur/60)+'분'}
+  else{$('prev').disabled=$('next').disabled=true;$('len').textContent=''}
+}
+async function show(id){
+  if(!eps.has(id))return;
+  cur=id;si=-1;const e=eps.get(id),k=e.edition;
+  const line=$('line');line.textContent=e.line||e.title||'';if(k==='en')line.setAttribute('lang','en');else line.removeAttribute('lang');
+  const sc=$('scene');
+  sc.textContent=k==='en'?(e.n?e.n+'회, ':'')+(e.title||'')+(e.scene?'. '+e.scene:''):k==='ai'?(e.n?e.n+'화'+(e.summary?'. ':''):'')+(typeof e.summary==='string'?e.summary:''):'';
+  sc.hidden=!sc.textContent;
+  const more=$('more'),doc=safeUrl(e.doc);more.hidden=!doc;if(doc)more.href=doc;else more.removeAttribute('href');
+  const orig=$('orig'),ou=eco(k)?'':(safeUrl(e.link)||'');orig.hidden=!ou;if(ou)orig.href=ou;else orig.removeAttribute('href');
+  orig.textContent=k==='en'?'표시와 메모는 나만의 영어 페이지에서':'표시와 메모는 AI 브리핑 페이지에서';
+  const br=Array.isArray(e.brief)?e.brief.filter(x=>typeof x==='string'&&x.trim()).slice(0,3):[];
+  $('brief').replaceChildren(...br.map(x=>mk('li','',x)));$('brief').hidden=!br.length;$('brief').dataset.h=k==='ai'?'핵심 세 줄':'오늘 이것만';
+  const ph=k==='en'&&Array.isArray(e.phrases)?e.phrases.filter(x=>x&&typeof x.en==='string').slice(0,8):[];
+  $('phr').replaceChildren(...ph.map(x=>{const li=mk('li'),b=mk('b','',x.en);b.setAttribute('lang','en');li.append(b);if(typeof x.ko==='string'&&x.ko)li.append(mk('span','',x.ko));return li}));$('phr').hidden=!ph.length;
+  const sr=Array.isArray(e.sources)?e.sources.filter(x=>x&&typeof x.t==='string'&&/^https:\/\/[^\s"'<>]+$/.test(x.u||'')).slice(0,30):[];
+  $('srcl').replaceChildren(...sr.map(x=>{const li=mk('li'),a=mk('a','',x.t);a.href=x.u;a.target='_blank';a.rel='noopener';li.append(a);return li}));$('srcs').hidden=!sr.length;
+  drawPick();swapBtn();
+  if(!queue&&live!==id&&au.paused&&e.audio!==false)load(id,resume(id),false);
+  let s=null;try{s=await script(id)}catch{}
+  if(cur!==id)return;
+  drawChapters(e,s);tick();
+}
+function resume(id){
+  const a=mem.get('pos.'+id),b=prog.get(id),p=a&&b?(a.at>=b.at?a:b):a||b;
+  return p&&p.pos>5&&p.pos<eps.get(id).dur-8?p.pos:0;
+}
+const who=(k,w)=>k==='en'?(WHO_EN[w]||w):k==='ai'?w:'';
+const cls=(k,w)=>k==='en'?(WHO_EN[w]?w:'A'):k==='ai'?(w==='현우'?'H':'X'):(w==='H'?'H':'X');
+function drawChapters(e,s){
+  const box=$('chapters');box.dataset.ep=e.id;box.replaceChildren();opened=new Set();
+  const k=e.edition;
+  $('msg').textContent=e.audio===false?'이 회차의 소리 파일은 플레이어에서 내렸어요. 원본 mp3는 프로젝트 폴더에 있고, 대본과 출처는 여기서 그대로 볼 수 있어요.':s?(k==='en'?'문장을 누르면 그 자리부터 들려요. 내 차례 줄은 소리 없이 쉬는 자리이고 예시 문장이 적혀 있어요.':'문장을 누르면 그 자리부터 들려요.'):'대본을 불러오지 못했어요. 소리는 그대로 들을 수 있어요.';
+  e.topics.forEach((t,n)=>{
+    const sec=mk('section','ch');sec.dataset.k=n;
+    const h=mk('h2'),p=mk('button','play');p.append(mk('span','',mmss(t.t)),mk('span','ti',t.title));
+    p.onclick=()=>{queue=null;load(e.id,t.t,true);fold(n,true)};
+    const f=mk('button','fold','대본 보기');f.onclick=()=>fold(n,!opened.has(n));
+    f.setAttribute('aria-expanded','false');h.append(p,f);sec.append(h);
+    if(s){
+      const d=mk('div','txt');d.hidden=true;let q=null,w0=null;
+      const to=n+1<e.topics.length?e.topics[n+1].i:s.lines.length;
+      for(let i=t.i;i<to;i++){
+        const l=s.lines[i];if(!Array.isArray(l))continue;const w=String(l[2]??''),x=String(l[3]??'');
+        if(w!==w0){q=mk('p',cls(k,w));const lb=who(k,w);if(lb)q.append(mk('b','who',lb));if(k==='en'&&w!=='K')q.setAttribute('lang','en');d.append(q);w0=w}
+        const a=mk('span','s',x);a.dataset.i=i;q.append(a,' ');
+      }
+      sec.append(d);
+    }else f.hidden=true;
+    box.append(sec);
+  });
+  paintFlags();
+}
+function fold(k,on){
+  const sec=$('chapters').children[k],d=sec&&sec.querySelector('.txt');if(!d)return;
+  d.hidden=!on;on?opened.add(k):opened.delete(k);
+  const f=sec.querySelector('.fold');f.textContent=on?'접기':'대본 보기';f.setAttribute('aria-expanded',on);
+}
+$('chapters').addEventListener('click',ev=>{
+  const a=ev.target.closest('.s');if(!a)return;
+  const s=scripts.get(cur);if(!s)return;queue=null;load(cur,s.lines[+a.dataset.i][0],true);
+});
+$('date').onchange=ev=>{const x=byKind(kind).find(y=>y.date===ev.target.value);if(x)choose(x.id)};
+$('prev').onclick=()=>step(1);$('next').onclick=()=>step(-1);
+function step(d){const l=byKind(kind),i=l.findIndex(x=>x.id===cur),x=l[i+d];if(x)choose(x.id)}
+$('kinds').onclick=ev=>{
+  const b=ev.target.closest('button[data-k]');if(!b||b.disabled)return;
+  const k=b.dataset.k,l=byKind(k),d=eps.get(cur)?.date;
+  const x=l.find(y=>y.date===d)||l.find(y=>playable(y)&&!isDone(y.id))||l[0];
+  if(x)choose(x.id);
+};
+/* 탭이나 날짜를 바꿔도 듣던 소리는 멈추지 않는다. 멈춰 있을 때만 보는 회차를 소리에 올린다 */
+function choose(id){
+  if(live!==id&&au.paused&&!queue&&eps.get(id)?.audio===false){live=null;want=null;au.removeAttribute('src');try{au.load()}catch{}$('dock').dataset.live=''}
+  show(id);
+  if(!live){drawStrip();tick()} // 소리 파일이 없는 회차: 진행 띠를 그 회차 목차에 맞춘다
+}
+function swapBtn(){const on=!!live&&!!cur&&live!==cur&&!queue&&playable(eps.get(cur));$('swap').hidden=!on;if(on)$('swap').textContent='지금 보는 회차 듣기 ('+ED[eps.get(cur).edition]+')'}
+$('swap').onclick=()=>{if(cur){queue=null;load(cur,resume(cur),true)}};
+$('enarch').onclick=()=>{const l=byKind('en');if(!l.length)return say('지난 영어 회차가 없어요.');choose(l[0].id);scrollTo({top:0,behavior:'smooth'})};
+
+/* 소리: 비공개 저장소라 주소로 바로 틀 수 없고, 토큰으로 통째로 받아서(한 번 받은 파일은 브라우저 캐시에 둔다) 연다 */
+const url=e=>/^audio\/[\w.\-]+$/.test(e.src||'')?e.src:null;
+let wantPlay=false;
+function load(id,t,go){
+  const e=eps.get(id);if(!e)return;
+  if(e.audio===false){say('이 회차의 소리 파일은 플레이어에서 내렸어요. 대본과 출처는 그대로 볼 수 있어요.');return}
+  if(live!==id){
+    if(live)keep();
+    live=id;si=-1;want=t;wantPlay=!!go;
+    const u=blobs.get(id);
+    if(u){au.src=u;au.playbackRate=au.defaultPlaybackRate=+$('rate').value}
+    else{au.removeAttribute('src');try{au.load()}catch{}fetchAudio(id)}
+  }else if(au.readyState>=1){want=null;au.currentTime=t}else want=t;
+  if(go&&blobs.has(id))au.play().catch(x=>{if(x.name==='NotAllowedError')say('재생 버튼을 한 번 더 눌러 주세요.')});
+  $('dock').dataset.live=live;drawStrip();tick();session();swapBtn();
+}
+async function fetchAudio(id){
+  if(blobs.has(id)||fetching.has(id)||!db)return;
+  fetching.add(id);
+  try{
+    $('what').textContent='소리 파일을 내려받는 중이에요';
+    const u=await db.audio(id);blobs.set(id,u);
+    if(live===id){const at=want;au.src=u;au.playbackRate=au.defaultPlaybackRate=+$('rate').value;want=at;if(wantPlay){wantPlay=false;au.play().catch(()=>say('재생 버튼을 눌러 주세요.'))}}
+  }catch(x){say(x.auth?'토큰이 맞지 않거나 기한이 지났어요. 연결 설정을 확인해 주세요.':'소리 파일을 내려받지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.')}
+  fetching.delete(id);tick();
+}
+au.addEventListener('loadedmetadata',()=>{if(want!=null){au.currentTime=want;want=null}});
+const now=()=>want??au.currentTime;
+function jump(d){
+  if(!live)return;
+  let t=now()+d;
+  if(queue){const c=flags.get(queue[qi]);if(c)t=Math.max(c.start,t)}
+  t=Math.min(Math.max(0,t),eps.get(live).dur-.5);
+  if(au.readyState>=1){want=null;au.currentTime=t}else want=t;
+  tick();
+}
+function toggle(){
+  if(!live&&cur)return load(cur,resume(cur),true);
+  if(!live)return;
+  if(!blobs.has(live)){wantPlay=true;fetchAudio(live);say('소리 파일을 받는 중이에요. 받자마자 시작해요.');return}
+  au.paused?au.play().catch(()=>say('재생하지 못했어요. 한 번 더 눌러 주세요.')):au.pause();
+}
+$('b10').onclick=()=>jump(-10);$('b5').onclick=()=>jump(-5);$('f10').onclick=()=>jump(10);$('play').onclick=toggle;
+$('seek').oninput=ev=>{queue=null;const t=+ev.target.value;if(au.readyState>=1)au.currentTime=t;else want=t;tick()};
+$('rate').onchange=ev=>{au.playbackRate=au.defaultPlaybackRate=+ev.target.value;mem.set('rate',ev.target.value)};
+if(mem.get('rate')&&[...$('rate').options].some(o=>o.value===String(mem.get('rate'))))$('rate').value=mem.get('rate');
+addEventListener('keydown',ev=>{
+  if(ev.target.matches('input:not([type=range]),select,textarea')||ev.metaKey||ev.ctrlKey||ev.altKey)return;
+  const k=ev.key;
+  if(k===' '&&!ev.target.closest('button,a'))toggle();
+  else if(k==='ArrowLeft')jump(ev.shiftKey?-10:-5);
+  else if(k==='ArrowRight')jump(10);
+  else if(k==='f'||k==='F'||k==='ㄹ')mark();
+  else return;
+  ev.preventDefault();
+});
+for(const n of ['play','pause','ended'])au.addEventListener(n,()=>{
+  $('ico').setAttribute('d',au.paused?'M7 4l13 8-13 8z':'M6 4h4v16H6zM14 4h4v16h-4z');
+  $('play').setAttribute('aria-label',au.paused?'재생':'멈춤');
+  if(n!=='play')keep(n==='ended');
+  if(n==='ended'){if(queue)next();else if(!(auto&&nextEp())){if(away)away.by='end'}}
+});
+/* 다음 편 이어서: 같은 날짜의 다음 회차 중 아직 안 들은 것 */
+function nextEp(){
+  const e=eps.get(live);if(!e)return false;
+  const same=ordered().filter(x=>x.date===e.date&&playable(x)&&TAB(x.edition)),i=same.findIndex(x=>x.id===live);
+  const n=same.slice(i+1).find(x=>!isDone(x.id));if(!n)return false;
+  show(n.id);load(n.id,0,true);say('이어서 '+ED[n.edition]+'이에요.');return true;
+}
+$('auto').onclick=()=>{auto=!auto;mem.set('auto',auto);$('auto').setAttribute('aria-pressed',auto);say(auto?'한 편이 끝나면 같은 날의 다음 편을 이어서 들려요.':'한 편이 끝나면 멈춰요.')};
+$('auto').setAttribute('aria-pressed',auto);
+function keep(done){
+  if(!live||queue)return;
+  const pos=Math.round(now()),e=eps.get(live),old=prog.get(live);
+  if(!e||!done&&pos<5)return;
+  const v={pos:done?0:pos,done:!!(done||old?.done||pos>e.dur-20),at:Date.now()};
+  mem.set('pos.'+live,v);
+  if(old&&old.pos===v.pos&&old.done===v.done)return;
+  prog.set(live,v);if(Date.now()-saving>4000||done||au.paused){saving=Date.now();if(db)db.doc(path('progress',live)).set(v).catch(()=>{})}
+}
+setInterval(()=>{if(!au.paused)keep()},20000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)keep()});
+
+/* 지금 어디인지 그리기 */
+function drawStrip(){
+  const e=eps.get(live||cur);if(!e)return;
+  $('seek').max=Math.floor(e.dur);
+  $('segs').replaceChildren(...e.topics.map((t,k)=>{const to=e.topics[k+1]?.t??e.dur,i=mk('i');i.style.left='calc('+t.t/e.dur*100+'% + 1px)';i.style.width='calc('+(to-t.t)/e.dur*100+'% - 2px)';i.append(mk('b'));return i}));
+  paintFlags();
+}
+const label=e=>day(e.date)+' '+ED[e.edition]+(e.edition==='en'&&e.n?' '+e.n+'회':e.edition==='ai'&&e.n?' '+e.n+'화':'');
+function tick(){
+  const e=eps.get(live||cur);if(!e)return;
+  const t=live?now():0;
+  if(queue&&!au.paused&&want==null){const c=flags.get(queue[qi]);if(!c||t>=c.end+.12)return next()}
+  const k=Math.max(0,e.topics.findLastIndex(x=>x.t<=t+.05));
+  [...$('segs').children].forEach((i,n)=>{const a=e.topics[n].t,b=e.topics[n+1]?.t??e.dur;i.firstChild.style.width=Math.min(1,Math.max(0,(t-a)/(b-a)))*100+'%'});
+  $('head').style.left=t/e.dur*100+'%';
+  $('seek').value=t;$('seek').setAttribute('aria-valuetext',mmss(t));
+  $('time').textContent=mmss(t)+' / '+mmss(e.dur);
+  $('what').textContent=(queue?'표시한 부분 '+(qi+1)+'/'+queue.length+', ':'')+label(e)+', '+e.topics[k].title;
+  if(live===cur&&live){
+    [...$('chapters').children].forEach((c,n)=>c.classList.toggle('now',n===k));
+    const s=scripts.get(cur);
+    if(s){
+      const n=s.lines.findLastIndex(l=>l[0]<=t+.05);
+      if(n!==si){
+        const box=$('chapters'),a=box.querySelector('.s.on'),b=box.querySelector('.s[data-i="'+n+'"]');
+        const seen=!a||inView(a);a?.classList.remove('on');b?.classList.add('on');si=n;
+        if(b&&!au.paused&&!queue){if(!opened.has(k)){[...opened].forEach(o=>fold(o,false));fold(k,true)}if(seen&&!$('viewL').hidden)follow(b)}
+        if(pst)pdraw();
+      }
+    }
+  }
+}
+const inView=a=>{const r=a.getBoundingClientRect();return r.height&&r.bottom>0&&r.top<$('dock').getBoundingClientRect().top};
+function follow(b){
+  const r=b.getBoundingClientRect(),lim=$('dock').getBoundingClientRect().top;
+  if(r.bottom>lim-40||r.top<20)scrollBy({top:r.top-lim*.35,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
+}
+au.addEventListener('timeupdate',tick);au.addEventListener('seeked',tick);
+/* 화면이 켜져 있을 때는 표시한 부분의 끝을 더 정확히 맞춘다 */
+setInterval(()=>{if(queue&&!au.paused)tick()},120);
+
+/* 관심 표시 (경제 회차만. 영어와 AI 회차의 표시는 각자 원래 페이지에서 남긴다) */
+const of=id=>[...flags.values()].filter(f=>f.ep===id);
+function paintFlags(){
+  const e=eps.get(live||cur);
+  if(e)$('fl').replaceChildren(...of(e.id).map(f=>{const i=mk('i');i.style.left=f.start/e.dur*100+'%';i.style.width=Math.max(.6,(f.end-f.start)/e.dur*100)+'%';return i}));
+  if($('chapters').dataset.ep===cur){ // 다른 회차를 불러오는 사이에는 이전 목차에 칠하지 않는다
+  const mine=cur?of(cur):[],c=eps.get(cur);
+  for(const a of $('chapters').querySelectorAll('.s'))a.classList.toggle('f',mine.some(f=>+a.dataset.i>=f.i&&+a.dataset.i<=f.j));
+  [...$('chapters').children].forEach((x,k)=>{const lo=c.topics[k].t,hi=c.topics[k+1]?.t??c.dur;x.querySelector('.ti').classList.toggle('mk',mine.some(f=>f.start<hi&&f.end>lo))});
+  }
+  $('tabS').textContent='표시한 부분'+(flags.size?' '+flags.size:'');
+  const k=eps.get(live||cur)?.edition;$('flag').hidden=!!k&&!eco(k);
+}
+function topicOf(e,i){return Math.max(0,e.topics.findLastIndex(t=>t.i<=i))}
+function build(f,s,e){
+  const L=s.lines;f.start=L[f.i][0];f.end=L[f.j][1];
+  f.text=L.slice(f.i,f.j+1).map(l=>l[3]).join(' ');f.topic=e.topics[topicOf(e,f.i)].title;return f;
+}
+let last=null;
+async function mark(){
+  const id=live||cur,e=eps.get(id);if(!e)return;
+  if(!eco(e.edition))return say(e.edition==='en'?'영어 회차의 표시는 나만의 영어 페이지의 팟캐스트 탭에서 남길 수 있어요.':'AI 회차의 표시는 AI 브리핑 페이지에서 남길 수 있어요.');
+  const t=now();let s=null;try{s=await script(id)}catch{}
+  if(!s)return say('대본을 불러오지 못해 표시하지 못했어요. 새로고침한 뒤 다시 눌러 주세요.');
+  const L=s.lines,n=Math.max(0,L.findLastIndex(l=>l[0]<=t+.05)),k=topicOf(e,n);
+  const a0=e.topics[k].i,b0=(e.topics[k+1]?.i??L.length)-1;
+  let i=n;while(i>a0&&L[i-1][1]>t-20)i--;
+  let j=Math.min(b0,n+1);while(j<b0&&L[j][1]-L[i][0]<12)j++;
+  const hit=of(id).find(f=>i<=f.j+1&&j>=f.i);
+  if(hit){
+    if(j<=hit.j&&i>=hit.i)j=Math.min(L.length-1,hit.j+2);
+    const f=build({...hit,i:Math.min(i,hit.i),j:Math.max(j,hit.j)},s,e);
+    last={id:f.id,old:hit};write(f);say('표시한 부분을 '+span(f.end-f.start)+'로 늘렸어요.',f);
+  }else{
+    const f=build({id:id+'-'+Date.now().toString(36),ep:id,date:e.date,edition:e.edition,i,j,deeper:false,memo:'',at:new Date().toISOString(),covered:null},s,e);
+    last={id:f.id,old:null};write(f);say('표시했어요. '+span(f.end-f.start)+' 분량이에요.',f);
+  }
+}
+function write(f){flags.set(f.id,f);paintFlags();drawClips();const{id,...v}=f;return put('flags',id,v)}
+function remove(id){flags.delete(id);paintFlags();drawClips();return drop('flags',id)}
+$('flag').onclick=mark;
+let tm=0;
+function say(x,f){
+  $('tt').textContent=x+(f&&!db?' 저장소에 연결되지 않아 이 화면을 닫으면 사라져요.':'');$('tdeep').hidden=!f;$('tundo').hidden=!f;
+  if(f)$('tdeep').setAttribute('aria-pressed',!!f.deeper);
+  $('toast').hidden=false;clearTimeout(tm);tm=setTimeout(()=>{$('toast').hidden=true},f?9000:7000);
+}
+$('tdeep').onclick=()=>{const f=last&&flags.get(last.id);if(!f)return;const g={...f,deeper:!f.deeper};write(g);say(g.deeper?'다음 회차를 만들 때 먼저 볼게요.':'표시만 남겨 뒀어요.',g)};
+$('tundo').onclick=()=>{if(!last)return;last.old?write(last.old):remove(last.id);last=null;say('취소했어요.')};
+
+/* 표시한 부분 목록 */
+const rows=new Map();
+const list=()=>[...flags.values()].filter(f=>filter==='all'||(filter==='deeper'?f.deeper:!f.covered))
+  .sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:a.edition!==b.edition?(RANK[a.edition]??9)-(RANK[b.edition]??9):a.start-b.start);
+function row(id){
+  const el=mk('article','clip'),q=mk('blockquote'),acts=mk('div','acts');q.append(mk('span'));
+  const b=(c,x,fn)=>{const y=mk('button',c,x);y.onclick=fn;acts.append(y);return y};
+  b('p','듣기',()=>playClips([id]));
+  b('deep','더 다뤄줘',()=>{const f=flags.get(id);write({...f,deeper:!f.deeper})});
+  b('pre','앞 문장 더하기',()=>stretch(id,-1));b('post','뒤 문장 더하기',()=>stretch(id,1));
+  b('del','지우기',()=>{last={id,old:flags.get(id)};remove(id);say('지웠어요.',last.old);$('tdeep').hidden=true});
+  const m=mk('input','memo');m.type='text';m.id='memo-'+id;m.maxLength=300;m.placeholder='궁금한 점을 적어 두면 다음 회차에서 답해요';m.setAttribute('aria-label','궁금한 점');
+  m.onchange=()=>{const f=flags.get(id);if(f&&f.memo!==m.value.trim())write({...f,memo:m.value.trim()})};
+  const c=mk('p','cov');c.hidden=true;
+  el.append(mk('p','where'),q,acts,m,c);return el;
+}
+async function stretch(id,d){
+  const f=flags.get(id),e=eps.get(f.ep);let s=null;try{s=await script(f.ep)}catch{}
+  if(!s||!e)return say('대본을 불러오지 못했어요.');
+  const g={...f,i:Math.max(0,f.i-(d<0)),j:Math.min(s.lines.length-1,f.j+(d>0))};write(build(g,s,e));
+}
+function drawClips(){
+  const l=list(),box=$('clips');
+  for(const[id,el]of rows)if(!l.some(f=>f.id===id)){el.remove();rows.delete(id)}
+  l.forEach((f,n)=>{
+    let el=rows.get(f.id);if(!el)rows.set(f.id,el=row(f.id));
+    el.querySelector('.where').textContent=day(f.date,1)+' '+(ED[f.edition]||'')+', '+f.topic+', '+span(f.end-f.start);
+    el.querySelector('blockquote span').textContent=f.text;
+    el.querySelector('.deep').setAttribute('aria-pressed',!!f.deeper);
+    const m=el.querySelector('.memo');if(document.activeElement!==m)m.value=f.memo||'';
+    const c=el.querySelector('.cov');c.hidden=!f.covered;
+    if(f.covered){
+      const v=f.covered;c.replaceChildren(day(v.date)+' '+(ED[v.edition]||'')+'에서 다시 다뤘어요. '+(v.note||'')+' ');
+      if(eps.has(v.ep)){const g=mk('button','','그 회차 듣기');g.onclick=()=>{location.hash='listen';choose(v.ep);load(v.ep,+v.t||0,true)};c.append(g)}
+    }
+    el.classList.toggle('now',!!queue&&queue[qi]===f.id);
+    if(box.children[n]!==el)box.insertBefore(el,box.children[n]||null);
+  });
+  const all=l.reduce((a,f)=>a+f.end-f.start,0);
+  $('sum').textContent=l.length?l.length+'곳, 모두 '+span(all)+'예요.':flags.size?'이 조건에 맞는 표시가 없어요.':'아직 표시한 부분이 없어요.';
+  $('all').disabled=!l.length;$('empty').hidden=!!flags.size;$('filter').hidden=!flags.size;
+  for(const b of $('filter').children)b.setAttribute('aria-pressed',b.dataset.f===filter);
+}
+$('filter').onclick=ev=>{const f=ev.target.dataset.f;if(f){filter=f;mem.set('filter',f);drawClips()}};
+function playClips(ids){
+  ids=ids.filter(i=>eps.has(flags.get(i).ep));if(!ids.length)return say('이 회차의 소리 파일이 더는 없어요.');
+  keep();queue=ids;qi=0;clip();
+}
+function clip(){const f=flags.get(queue[qi]);load(f.ep,f.start,true);drawClips()}
+function next(){
+  while(queue&&++qi<queue.length)if(flags.has(queue[qi]))return clip();
+  queue=null;if(away)away.by='end';au.pause();drawClips();tick();say('표시한 부분을 다 들었어요.');
+}
+$('all').onclick=()=>playClips(list().map(f=>f.id));
+
+/* 잠금 화면과 이어폰 버튼, 알림창의 재생 조작 */
+const ms=navigator.mediaSession;
+const ART=[{src:'art.png',sizes:'512x512',type:'image/png'}];
+function session(){
+  const e=eps.get(live);if(!ms||!e)return;
+  const title=e.edition==='en'?(e.n?e.n+'회 ':'')+(e.title||'영어 네트워킹'):e.edition==='ai'?(e.n?e.n+'화 ':'')+(e.title||'AI 10분 브리핑'):day(e.date)+(e.edition==='strategy'?' ':' 경제 ')+ED[e.edition];
+  try{ms.metadata=new MediaMetadata({title,artist:ARTIST[e.edition],album:e.line||'',artwork:ART})}catch{try{ms.metadata=new MediaMetadata({title,artist:ARTIST[e.edition],album:e.line||''})}catch{}}
+  const on={play:()=>au.play().catch(()=>{}),pause:()=>{if(away)away.by='me';au.pause()},stop:()=>{if(away)away.by='me';au.pause()},
+    seekbackward:()=>jump(-10),seekforward:()=>jump(10),previoustrack:()=>jump(-5),nexttrack:()=>{if(!nextEp())jump(10)},enterpictureinpicture:()=>pipOn(),
+    seekto:d=>{if(d.seekTime==null)return;queue=null;jump(d.seekTime-now())}};
+  for(const n in on)try{ms.setActionHandler(n,on[n])}catch{}
+}
+/* 잠금 화면의 재생 상태와 진행 막대 */
+function card(){
+  const e=eps.get(live);if(!ms||!e)return;
+  try{ms.playbackState=au.paused?'paused':'playing';ms.setPositionState({duration:e.dur,position:Math.min(Math.max(0,now()),e.dur),playbackRate:au.playbackRate})}catch{}
+}
+for(const n of ['play','pause','seeked','ratechange','loadedmetadata'])au.addEventListener(n,card);
+
+/* 어디에서 열렸는지: 브라우저, 앱 안(WebView), 다른 페이지 안의 프레임 */
+const ua=navigator.userAgent;
+const inApp=/; wv\)/.test(ua)||(/Android/.test(ua)&&/Version\/[\d.]+.*Chrome\//.test(ua)&&!/SamsungBrowser/i.test(ua));
+const android=/Android/i.test(ua), ios=/iPhone|iPad|iPod/.test(ua);
+const brName=inApp?'앱 안의 화면 (WebView)':/SamsungBrowser\/([\d.]+)/i.test(ua)?'삼성 인터넷 '+RegExp.$1:/Firefox\/([\d.]+)/.test(ua)?'Firefox '+RegExp.$1:/Edg\/([\d.]+)/.test(ua)?'Edge '+RegExp.$1:/Chrome\/([\d.]+)/.test(ua)?'Chrome '+RegExp.$1.split('.')[0]:/Safari\//.test(ua)?'Safari':'알 수 없음';
+const pbrowser=inApp?'app':/SamsungBrowser/i.test(ua)?'samsung':/Firefox\//.test(ua)?'firefox':/Chrome\//.test(ua)?'chrome':/Safari\//.test(ua)?'safari':'other';
+let inFrame=false;try{inFrame=window.top!==window.self}catch{inFrame=true}
+const policy=f=>{try{const p=document.permissionsPolicy||document.featurePolicy;if(!p||typeof p.allowsFeature!=='function')return null;return p.allowsFeature(f)}catch{return null}};
+
+/* 화면이 꺼진 사이 소리가 이어졌는지 재고, 멈췄으면 방법을 알려 준다 */
+let away=null;
+const lock=on=>{$('lock').hidden=!on};
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){away=live&&!au.paused?{at:Date.now(),id:live,pos:now(),q:!!queue,by:''}:null;return}
+  const a=away;away=null;if(!a||a.by)return;
+  const sec=(Date.now()-a.at)/1000;if(sec<8)return;
+  const moved=now()-a.pos,ok=!au.paused&&(a.q||a.id!==live||moved>sec*au.playbackRate*.5);
+  mem.set('bg',ok?1:0);mem.set('bgat',new Date().toISOString());lock(!ok);
+  if(!ok)say('화면이 꺼진 사이 소리가 멈췄어요. 들으려던 자리는 그대로예요.');
+  if(db&&sec>20)check(inApp?'app':'browser',{ok,sec:Math.round(sec),moved:Math.round(moved),paused:au.paused,browser:pbrowser,ua:ua.slice(0,160)});
+  if(!$('diag').hidden)drawDiag();
+});
+lock(inApp&&mem.get('bg')!==1&&!mem.get('lockx'));$('addr').textContent=location.href.split('#')[0];
+$('lockx').onclick=()=>{mem.set('lockx',1);lock(false)};
+$('copy').onclick=async()=>{
+  $('addr').textContent=location.href.split('#')[0];
+  try{await navigator.clipboard.writeText($('addr').textContent);say('주소를 복사했어요. 크롬 주소창에 붙여 넣으세요.')}
+  catch{$('addr').hidden=false;say('복사가 막혀 있어요. 화면에 나온 주소를 길게 눌러 복사하세요.')}
+};
+
+/* 작은 창(PiP, 시험판): 소리만 있는 페이지라 제목, 지금 화제, 영어 회차는 지금 문장을 그린 그림을 영상으로 만들어 띄운다.
+   갤럭시의 Chrome(105 이상)과 삼성 인터넷(20 이상)처럼 브라우저에서 열었을 때만 열리고, 클로드 앱 안(WebView)에서는 안 된다.
+   안 되면 그 이유를 토스트와 진단 화면에 보이고, checks/pip 문서에 남긴다. */
+const pv=$('pv'),pc=$('pc'),pb=$('pip');
+const pipFn=typeof pv.requestPictureInPicture==='function', capFn=typeof pc.captureStream==='function';
+function pipWhy(){
+  if(inApp)return '앱 안의 화면(WebView)에서는 작은 창이 안 열려요. 크롬이나 삼성 인터넷에서 열어 주세요.';
+  /* 2026-12-27 갤럭시 크롬 159 기록: 프레임 안, 허용 여부 차단. 감싼 페이지가 막으면 pictureInPictureEnabled 도 false 가 되므로 API 유무보다 먼저 본다 */
+  if(policy('picture-in-picture')===false||(inFrame&&pipFn&&!document.pictureInPictureEnabled))return '폰이나 브라우저 문제가 아니라, 이 화면을 감싼 페이지가 작은 창을 막고 있어요. 대신 갤럭시의 팝업 보기(최근 앱에서 크롬 아이콘을 누르고 팝업 보기로 열기)나 잠금 화면, 알림창의 재생 조작을 쓸 수 있어요.';
+  if(!pipFn||!document.pictureInPictureEnabled||!capFn)return pbrowser==='firefox'?'Firefox는 이 방식의 작은 창을 지원하지 않아요. 크롬이나 삼성 인터넷으로 열어 주세요.':ios?'아이폰 사파리는 소리만 있는 작은 창을 지원하지 않아요.':'이 브라우저는 작은 창을 지원하지 않아요.';
+  return '';
+}
+let pst=null,ptimer=0,psync=0,plast=mem.get('pip')||null;
+function pwrap(g,text,x,y,w,lh,max){
+  const words=String(text||'').split(/\s+/).filter(Boolean);let line='',n=0;
+  for(const wd of words){const t=line?line+' '+wd:wd;if(g.measureText(t).width>w&&line){g.fillText(line,x,y+n*lh);line=wd;if(++n>=max)return}else line=t}
+  if(line&&n<max)g.fillText(line,x,y+n*lh);
+}
+function pdraw(){
+  const e=eps.get(live||cur),g=pc.getContext('2d'),W=pc.width,H=pc.height;
+  g.fillStyle='#4a0d27';g.fillRect(0,0,W,H);
+  g.fillStyle='#fbe2d8';g.textBaseline='top';g.font='500 22px system-ui,sans-serif';g.fillText(e?ARTIST[e.edition]:'매일 팟캐스트',36,30);
+  if(!e)return;
+  const t=live?now():0,k=Math.max(0,e.topics.findLastIndex(x=>x.t<=t+.05));
+  g.font='700 40px system-ui,sans-serif';g.fillText(label(e),36,68);
+  g.font='500 30px system-ui,sans-serif';pwrap(g,'지금: '+(e.topics[k]?.title||''),36,130,W-72,38,1);
+  let sub=e.line||'';const s=scripts.get(e.id);
+  if(e.edition==='en'&&s&&live){const n=s.lines.findLastIndex(l=>l[0]<=t+.05);if(n>=0)sub=(WHO_EN[s.lines[n][2]]||'')+': '+s.lines[n][3]}
+  g.fillStyle='#d3a4a0';g.font='400 24px system-ui,sans-serif';pwrap(g,sub,36,182,W-72,32,2);
+  g.fillStyle='#8d4a63';g.fillRect(36,H-72,W-72,8);
+  g.fillStyle='#fbe2d8';g.fillRect(36,H-72,(W-72)*Math.min(1,t/e.dur),8);
+  g.font='500 24px system-ui,sans-serif';g.fillText((au.paused?'멈춤':'재생 중')+'   '+mmss(t)+' / '+mmss(e.dur),36,H-52);
+}
+function pcheck(ok,err,how){
+  plast={at:new Date().toISOString(),ok,err:err||'',how:how||'pip'};mem.set('pip',plast);
+  check('pip',{ok,err:err||'',how:how||'pip',browser:pbrowser,ua:ua.slice(0,160),frame:inFrame,policy:policy('picture-in-picture')});
+  if(!$('diag').hidden)drawDiag();
+}
+function stream(){
+  if(!pst){pst=pc.captureStream(2);pv.srcObject=pst;clearInterval(ptimer);ptimer=setInterval(pdraw,1000)}
+  pdraw();
+}
+function unstream(){
+  if(document.pictureInPictureElement===pv||document.fullscreenElement===pv)return;
+  clearInterval(ptimer);ptimer=0;if(pst){for(const t of pst.getTracks())t.stop();pst=null;pv.srcObject=null}
+}
+function ready(){return pv.readyState>=1?Promise.resolve():new Promise(r=>{const t=setTimeout(r,1500);pv.addEventListener('loadedmetadata',()=>{clearTimeout(t);r()},{once:true})})}
+async function pipOn(){
+  if(document.pictureInPictureElement===pv)return;
+  const why=pipWhy();if(why){say(why);pcheck(false,'unsupported: '+why);return}
+  if(!live){if(!cur||!playable(eps.get(cur)))return say('먼저 들을 회차를 고르세요.');load(cur,resume(cur),true)}
+  stream();
+  pv.play().catch(()=>{});
+  await ready();
+  try{await pv.requestPictureInPicture()}
+  catch(x){
+    say(x.name==='NotAllowedError'?'작은 창이 거절됐어요 (NotAllowedError). 버튼을 바로 누른 직후가 아니거나, 이 화면을 감싼 페이지가 막은 것일 수 있어요. 진단을 눌러 확인해 주세요.':x.name==='NotSupportedError'?'이 브라우저는 작은 창을 지원하지 않아요 (NotSupportedError).':x.name==='InvalidStateError'?'영상 준비가 안 돼 작은 창을 못 열었어요 (InvalidStateError). 한 번 더 눌러 주세요.':'작은 창을 열지 못했어요 ('+x.name+').');
+    pcheck(false,x.name+': '+x.message);unstream();
+  }
+}
+pv.addEventListener('enterpictureinpicture',()=>{pb.textContent='작은 창 닫기';pb.setAttribute('aria-pressed','true');stream();pcheck(true);say('작은 창이 떠 있어요. 다른 앱으로 가도 그대로 보여요.')});
+pv.addEventListener('leavepictureinpicture',()=>{pb.textContent='작은 창으로 듣기';pb.setAttribute('aria-pressed','false');unstream()});
+/* 작은 창의 재생, 멈춤 버튼은 그림 영상을 움직이므로 소리에 그대로 옮긴다(잠금 화면 버튼은 위의 session이 맡는다) */
+pv.addEventListener('pause',()=>{if((document.pictureInPictureElement===pv||document.fullscreenElement===pv)&&Date.now()-psync>400&&!au.paused){if(away)away.by='me';au.pause()}});
+pv.addEventListener('play',()=>{if((document.pictureInPictureElement===pv||document.fullscreenElement===pv)&&Date.now()-psync>400&&au.paused&&live)au.play().catch(()=>{})});
+au.addEventListener('pause',()=>{if(pst){if(!pv.paused){psync=Date.now();pv.pause()}pdraw()}});
+au.addEventListener('play',()=>{if(pst){if(pv.paused){psync=Date.now();pv.play().catch(()=>{})}pdraw()}});
+pb.onclick=()=>{document.pictureInPictureElement===pv?document.exitPictureInPicture().catch(()=>{}):pipOn()};
+/* 차선: 안드로이드 크롬은 전체 화면 영상이 재생 중일 때 홈 버튼을 누르면 스스로 작은 창으로 바꾼다 */
+async function fsOn(){
+  if(document.fullscreenElement===pv)return document.exitFullscreen().catch(()=>{});
+  if(!live){if(!cur||!playable(eps.get(cur)))return say('먼저 들을 회차를 고르세요.');load(cur,resume(cur),true)}
+  stream();pv.play().catch(()=>{});await ready();
+  try{await pv.requestFullscreen();pcheck(true,'','fullscreen');say('전체 화면이에요. 이 상태에서 홈 버튼을 누르면 작은 창으로 바뀌는지 봐 주세요. 돌아오려면 뒤로 가기를 누르세요.')}
+  catch(x){say('전체 화면이 막혀 있어요 ('+x.name+').');pcheck(false,x.name+': '+x.message,'fullscreen');unstream()}
+}
+document.addEventListener('fullscreenchange',()=>{$('dfs').textContent=document.fullscreenElement===pv?'전체 화면 닫기':'전체 화면으로 띄우기';if(document.fullscreenElement!==pv)unstream()});
+
+/* 진단: 어디에서 열렸고 무엇이 되는지 한눈에 */
+function diagRows(){
+  const pol=policy('picture-in-picture'),bg=mem.get('bg'),bgat=mem.get('bgat');
+  return [
+    ['브라우저',brName+(android?' (안드로이드)':ios?' (iOS)':''),inApp?'bad':''],
+    ['화면 위치',inFrame?'다른 페이지 안의 프레임':'단독 페이지',''],
+    ['작은 창 API',pipFn&&document.pictureInPictureEnabled?'있음':pipFn?'있지만 꺼져 있음 (감싼 페이지의 차단)':'없음',pipFn&&document.pictureInPictureEnabled?'ok':'bad'],
+    ['프레임의 허용 여부',pol===null?'확인 불가 (이 브라우저는 알려 주지 않음)':pol?'허용':'차단',pol===false?'bad':pol?'ok':''],
+    ['그림을 영상으로',capFn?'가능':'불가',capFn?'ok':'bad'],
+    ['잠금 화면 조작',ms?'가능 (Media Session)':'불가',ms?'ok':'bad'],
+    ['마지막 작은 창 시도',plast?(plast.ok?'성공':'실패')+' ('+plast.at.slice(0,16).replace('T',' ')+(plast.how==='fullscreen'?', 전체 화면':'')+(plast.err?', '+plast.err:'')+')':'아직 없음',plast?(plast.ok?'ok':'bad'):''],
+    ['화면 끈 뒤 재생',bg==null?'아직 확인 안 됨 (8초 넘게 화면을 끄거나 다른 앱에 갔다 오면 재요)':(bg?'이어짐':'끊김')+(bgat?' ('+bgat.slice(0,16).replace('T',' ')+')':''),bg==null?'':bg?'ok':'bad'],
+  ];
+}
+function drawDiag(){
+  const rows=diagRows(),why=pipWhy();
+  $('dl').replaceChildren(...rows.flatMap(([k,v,c])=>{const dd=mk('dd',c,v);return[mk('dt','',k),dd]}));
+  $('advice').textContent=why||(plast?.ok?'작은 창이 열리는 환경이에요. 작은 창을 띄운 뒤 다른 앱으로 가거나 화면을 꺼서 소리가 이어지는지 봐 주세요.':'작은 창을 열 수 있는 환경으로 보여요. 아래 버튼으로 시도해 보고, 안 되면 결과 복사로 알려 주세요.');
+  $('dfs').hidden=!(android&&!inApp&&typeof pv.requestFullscreen==='function');
+  $('dtext').textContent=rows.map(([k,v])=>k+': '+v).join('\n')+'\nUA: '+ua;
+  check('env',{browser:pbrowser,name:brName,android,ios,frame:inFrame,pipFn,pipEnabled:!!document.pictureInPictureEnabled,policy:policy('picture-in-picture'),capture:capFn,ms:!!ms,ua:ua.slice(0,200)});
+}
+$('diagb').onclick=()=>{const on=$('diag').hidden;$('diag').hidden=!on;$('diagb').setAttribute('aria-pressed',on);if(on){if(location.hash!=='#listen'&&location.hash)location.hash='listen';drawDiag();$('diag').scrollIntoView({block:'start',behavior:'smooth'})}};
+$('dclose').onclick=()=>{$('diag').hidden=true;$('diagb').setAttribute('aria-pressed','false')};
+$('dpip').onclick=()=>pipOn();$('dfs').onclick=()=>fsOn();
+$('dcopy').onclick=async()=>{try{await navigator.clipboard.writeText($('dtext').textContent);say('진단 결과를 복사했어요. 대화창에 붙여 넣어 주세요.')}catch{$('dtext').hidden=false;say('복사가 막혀 있어요. 아래 글을 길게 눌러 복사해 주세요.')}};
+
+/* 현황판: 제작 때 올린 글(제목, 표, 목록, 문단)을 그대로 보여 준다 */
+function drawBoard(){
+  const d=board.get('current'),box=$('board'),ok=d&&typeof d.text==='string'&&d.text.trim();
+  $('boardempty').hidden=!!ok;box.replaceChildren();if(!ok)return;
+  const lines=d.text.replace(/\r/g,'').split('\n');let i=0,list=null,tbl=null;
+  const cells=l=>l.replace(/^\|/,'').replace(/\|$/,'').split('|').map(x=>x.trim());
+  for(const raw of lines){
+    const l=raw.trimEnd();
+    if(/^\|/.test(l)){
+      if(/^\|\s*:?-{2,}/.test(l))continue;
+      if(!tbl){tbl=mk('table');const w=mk('div','tw');w.append(tbl);box.append(w);tbl.dataset.n=0}
+      const tr=mk('tr'),head=tbl.dataset.n==='0';for(const c of cells(l))tr.append(mk(head?'th':'td','',c));
+      tbl.append(tr);tbl.dataset.n=1;list=null;continue;
+    }
+    tbl=null;
+    if(/^#\s/.test(l)){box.append(mk('h2','',l.slice(2)));list=null}
+    else if(/^##\s/.test(l)){box.append(mk('h3','',l.slice(3)));list=null}
+    else if(/^###\s/.test(l)){box.append(mk('h3','',l.slice(4)));list=null}
+    else if(/^[-*]\s/.test(l)){if(!list){list=mk('ul');box.append(list)}list.append(mk('li','',l.slice(2)))}
+    else if(!l.trim())list=null;
+    else{const p=mk('p',i<3&&/^업데이트/.test(l)?'meta':'',l);box.append(p);list=null}
+    i++;
+  }
+  if(d.updated)$('boardsum').textContent=d.updated.replace(/^(\d{4})-(\d\d)-(\d\d)$/,(m,y,a,b)=>day(m,1))+' 회차 기준이에요. 핵심 숫자, 이어지는 이야기, 느린 변화, 다음에 볼 일정을 회차를 만들 때마다 고쳐요.';
+}
+
+/* 화면 전환 */
+function route(){
+  const h=location.hash,s=h==='#saved',b=h==='#board';
+  for(const x of ['frontL','viewL'])$(x).hidden=s||b;for(const x of ['frontS','viewS'])$(x).hidden=!s;for(const x of ['frontB','viewB'])$(x).hidden=!b;
+  for(const t of ['tabL','tabS','tabB'])$(t).toggleAttribute('aria-current',false);
+  $(s?'tabS':b?'tabB':'tabL').setAttribute('aria-current','page');
+  if(s)drawClips();
+}
+for(const[a,h]of [['tabL','listen'],['tabS','saved'],['tabB','board']])$(a).onclick=ev=>{ev.preventDefault();if(location.hash!=='#'+h)location.hash=h;route();scrollTo(0,0)};
+addEventListener('hashchange',route);route();
+
+/* GitHub 저장소를 플레이어 저장소처럼 쓰는 층: episodes.json, flags.json, progress.json, board.json, checks.json 은 id -> 문서 맵,
+   scripts/<id>.json 은 {lines}, audio/<id>.mp3 는 소리. 쓰기는 파일 단위로 모아서 올리고, 충돌이 나면 다시 읽어 합친 뒤 올린다 */
+const DATA_REPO='TestProduct-11/podcast-data';
+const CFG=()=>{try{const c=JSON.parse(localStorage.getItem('pod.gh'));return c&&c.repo&&c.token?c:null}catch{return null}};
+function ghdb(cfg){
+  const H={Authorization:'Bearer '+cfg.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
+  const base='https://api.github.com/repos/'+cfg.repo+'/contents/',ref=cfg.branch||'main';
+  const FILE={episodes:'episodes.json',flags:'flags.json',progress:'progress.json',board:'board.json',checks:'checks.json'};
+  const files={},subs={},pend={},scriptsCache=new Map();let lastAll=0;
+  const dec=b=>new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+  const enc=s=>{const u=new TextEncoder().encode(s);let b='';for(let i=0;i<u.length;i+=0x8000)b+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(b)};
+  const fail=r=>{const e=new Error('GitHub '+r.status);e.status=r.status;e.auth=r.status===401||r.status===403||r.status===404;return e};
+  async function getFile(name){
+    const r=await fetch(base+name+'?ref='+ref,{headers:H,cache:'no-store'});
+    if(r.status===404)return{obj:{},sha:null,missing:true};
+    if(!r.ok)throw fail(r);
+    const j=await r.json();let text;
+    if(j.content){text=dec(j.content)}else{const rr=await fetch(base+name+'?ref='+ref,{headers:{...H,Accept:'application/vnd.github.raw+json'},cache:'no-store'});if(!rr.ok)throw fail(rr);text=await rr.text()}
+    return{obj:text.trim()?JSON.parse(text):{},sha:j.sha};
+  }
+  async function putFile(name,obj,sha,msg){
+    const body={message:msg,content:enc(JSON.stringify(obj)),branch:ref};if(sha)body.sha=sha;
+    const r=await fetch(base+name,{method:'PUT',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(r.status===409||r.status===422)return null;
+    if(!r.ok)throw fail(r);
+    return(await r.json()).content.sha;
+  }
+  const emit=c=>{const docs=Object.entries(files[c]?.obj||{}).filter(([,d])=>d&&typeof d==='object'&&!d.deleted).map(([id,d])=>({id,data:()=>d}));(subs[c]||[]).forEach(s=>s.cb({docs}))};
+  async function refresh(c){try{files[c]=await getFile(FILE[c]);emit(c)}catch(e){(subs[c]||[]).forEach(s=>s.err&&s.err(e));if(e.auth)needSetup(e)}}
+  async function refreshAll(){lastAll=Date.now();for(const c of ['episodes','flags','progress','board'])await refresh(c)}
+  function queue(c,op){const p=pend[c]||(pend[c]={ops:[],timer:0});p.ops.push(op);clearTimeout(p.timer);p.timer=setTimeout(()=>flush(c),c==='progress'?20000:1500)}
+  const apply=(obj,ops)=>{for(const o of ops){if(o.del)obj[o.id]={deleted:true,at:new Date().toISOString()};else obj[o.id]=o.v}return obj};
+  async function flush(c,tries=0){
+    const p=pend[c];if(!p||!p.ops.length||p.busy)return;p.busy=true;const ops=p.ops.splice(0);
+    try{
+      if(!files[c])files[c]=await getFile(FILE[c]);
+      const obj=apply({...(files[c].obj||{})},ops);
+      const sha=await putFile(FILE[c],obj,files[c].sha,'player: '+c+' '+ops.length);
+      if(sha===null){files[c]=await getFile(FILE[c]);p.ops.unshift(...ops);p.busy=false;if(tries<3)return flush(c,tries+1);throw new Error('conflict')}
+      files[c]={obj,sha};
+    }catch(e){p.ops.unshift(...ops);p.busy=false;say('저장하지 못했어요. 인터넷 연결을 확인해 주세요. 다시 연결되면 자동으로 올려요.');if(e.auth)needSetup(e);return}
+    p.busy=false;if(p.ops.length)flush(c);
+  }
+  addEventListener('online',()=>{for(const c in pend)flush(c)});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const c in pend){clearTimeout(pend[c].timer);flush(c)}}else if(Date.now()-lastAll>5*60000)refreshAll()});
+  setInterval(()=>{if(!document.hidden)refreshAll()},15*60000);
+  return{
+    doc(path){
+      const[c,id]=path.split('/');
+      return{
+        async get(){
+          if(c==='scripts'){
+            if(scriptsCache.has(id))return{exists:true,data:()=>({json:scriptsCache.get(id)})};
+            const r=await fetch(base+'scripts/'+id+'.json?ref='+ref,{headers:{...H,Accept:'application/vnd.github.raw+json'}});
+            if(r.status===404)return{exists:false};if(!r.ok)throw fail(r);
+            const t=await r.text();scriptsCache.set(id,t);return{exists:true,data:()=>({json:t})};
+          }
+          const d=files[c]?.obj?.[id];return d&&!d.deleted?{exists:true,data:()=>d}:{exists:false};
+        },
+        async set(v){if(c==='flags')v={...v,up:new Date().toISOString()};if(files[c]?.obj)files[c].obj[id]=v;queue(c,{id,v})},
+        async update(v){const d={...(files[c]?.obj?.[id]||{}),...v};if(c==='flags')d.up=new Date().toISOString();if(files[c]?.obj)files[c].obj[id]=d;queue(c,{id,v:d})},
+        async delete(){if(files[c]?.obj)delete files[c].obj[id];queue(c,{id,del:true})}
+      };
+    },
+    collection(c){return{onSnapshot(cb,err){(subs[c]||(subs[c]=[])).push({cb,err});if(files[c])emit(c);else refresh(c);return()=>{}}}},
+    async audio(id){
+      const key='audio/'+id+'.mp3';let cache=null;
+      try{cache=await caches.open('pod-audio-v1');const hit=await cache.match(key);if(hit)return URL.createObjectURL(await hit.blob())}catch{}
+      const r=await fetch(base+key+'?ref='+ref,{headers:{...H,Accept:'application/vnd.github.raw+json'}});
+      if(!r.ok)throw fail(r);
+      const b=await r.blob();
+      try{if(cache&&b.size<60e6)await cache.put(key,new Response(b,{headers:{'Content-Type':'audio/mpeg'}}))}catch{}
+      return URL.createObjectURL(b.type.startsWith('audio')?b:new Blob([b],{type:'audio/mpeg'}));
+    },
+    refreshAll
+  };
+}
+
+/* 연결 설정 화면 */
+function needSetup(e){
+  $('setup').hidden=false;$('ghx').hidden=!CFG();
+  $('ghmsg').textContent=e?(e.status===401?'토큰이 맞지 않거나 기한이 지났어요. 새 토큰을 넣어 주세요.':e.status===404?'저장소를 찾지 못했어요. 저장소 이름과 토큰의 저장소 선택을 확인해 주세요.':e.status===403?'권한이 없어요. 토큰의 Contents 권한이 Read and write인지 확인해 주세요.':'연결하지 못했어요 ('+e.message+').'):'';
+  if(!$('ghrepo').value)$('ghrepo').value=CFG()?.repo||DATA_REPO;
+}
+$('setb').onclick=()=>{$('setup').hidden=!$('setup').hidden;$('ghx').hidden=!CFG();if(!$('ghrepo').value)$('ghrepo').value=CFG()?.repo||DATA_REPO;if(!$('setup').hidden){if(location.hash&&location.hash!=='#listen')location.hash='listen';$('setup').scrollIntoView({block:'start'})}};
+$('ghx').onclick=()=>{$('setup').hidden=true};
+$('ghgo').onclick=async()=>{
+  const repo=$('ghrepo').value.trim().replace(/^https:\/\/github\.com\//,'').replace(/\/+$/,''),token=$('ghtoken').value.trim();
+  if(!/^[\w.-]+\/[\w.-]+$/.test(repo))return $('ghmsg').textContent='저장소는 "아이디/저장소 이름" 꼴로 적어 주세요.';
+  if(!token)return $('ghmsg').textContent='토큰을 붙여 넣어 주세요.';
+  $('ghmsg').textContent='확인하는 중이에요';$('ghgo').disabled=true;
+  try{
+    const r=await fetch('https://api.github.com/repos/'+repo+'/contents/episodes.json?ref=main',{headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},cache:'no-store'});
+    if(!r.ok){const e=new Error('GitHub '+r.status);e.status=r.status;throw e}
+    localStorage.setItem('pod.gh',JSON.stringify({repo,token,branch:'main'}));
+    $('ghtoken').value='';$('ghmsg').textContent='연결됐어요.';$('setup').hidden=true;
+    location.reload();
+  }catch(e){needSetup(e)}
+  $('ghgo').disabled=false;
+};
+
+/* 시작 */
+function first(){
+  if(cur&&eps.has(cur)){drawPick();return}
+  const l=ordered();
+  if(!l.length){$('line').textContent='아직 올라온 회차가 없어요';$('msg').textContent='매일 아침 국내편, 해외편, 투자 전략편이, 월수금에는 AI 브리핑이 올라와요.';return}
+  const m=l.filter(x=>TAB(x.edition)),base=m.length?m:l,same=base.filter(x=>x.date===base[0].date);
+  show((same.find(x=>playable(x)&&!isDone(x.id))||same[0]).id);
+}
+function start(){
+  const cfg=CFG();
+  if(!cfg){$('line').textContent='자료 창고를 먼저 연결해 주세요';$('msg').textContent='';needSetup(null);return}
+  db=ghdb(cfg);
+  const fail=()=>{if(!eps.size){$('line').textContent='회차를 불러오지 못했어요';$('msg').textContent='인터넷 연결을 확인하고 화면을 새로고침해 주세요. 토큰 문제면 아래 연결 설정에서 바꿀 수 있어요.'}};
+  const t=setTimeout(fail,20000);
+  const sub=(c,into,then)=>db.collection(c).onSnapshot(s=>{into.clear();s.docs.forEach(d=>into.set(d.id,{...d.data(),id:d.id}));then()},()=>{if(c==='episodes'){clearTimeout(t);fail()}});
+  sub('progress',prog,()=>{});
+  sub('board',board,drawBoard);
+  sub('flags',flags,()=>{paintFlags();drawClips()});
+  sub('episodes',eps,()=>{clearTimeout(t);for(const[k,e]of eps)if(!(url(e)||e.audio===false)||!Array.isArray(e.topics)||!e.topics.length||!(e.edition in RANK)||typeof e.date!=='string'||!(e.dur>0))eps.delete(k);first();drawStrip();drawClips()});
+}
+if('serviceWorker'in navigator)addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{})});
+start();
+}
+</script>
+</body>
+</html>
