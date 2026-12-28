@@ -146,6 +146,14 @@ nav a[aria-current=page]{background:var(--ink);color:var(--front)}
 .lab{display:flex;justify-content:space-between;gap:12px;font-size:14px;line-height:1.4}
 #what{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #time{flex:none;font-variant-numeric:tabular-nums;color:var(--ondeepsoft)}
+.lab{align-items:center}
+#fold,#mflag{flex:none;min-height:32px;padding-inline:10px;border-radius:6px;background:#ffffff1f;color:var(--ondeep);font-size:13px;font-weight:500}
+#mflag{background:var(--hi);color:var(--onhi);font-weight:700}
+#mplay{flex:none;width:36px;height:36px;padding:0;border-radius:50%;background:var(--ondeep);color:#4a0d27;display:grid;place-items:center}
+#mplay svg{width:16px;height:16px;fill:currentColor}
+/* 하단 조작 숨김: 얇은 줄(작은 재생, 제목, 시간, 표시, 펼치기)만 남기고 재생은 그대로 */
+#dock.min{padding-block:6px 8px}
+#dock.min .strip,#dock.min .ctl,#dock.min #flag,#dock.min #swap,#dock.min .xtra{display:none}
 .strip{position:relative;height:30px}
 .strip .segs,.strip .fl{position:absolute;inset:9px 0;pointer-events:none}
 .segs i{position:absolute;top:0;bottom:0;background:#8d4a63;border-radius:2px;overflow:hidden}
@@ -177,6 +185,7 @@ nav a[aria-current=page]{background:var(--ink);color:var(--front)}
  #dock .wrap{grid-template-columns:minmax(0,1fr) 190px;column-gap:14px}
  .lab,.strip,#toast,.xtra{grid-column:1/-1}
  #flag,#swap{height:64px}
+ #dock.min .wrap{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:no-preference){.s.f{transition:background-color .25s}}
 </style>
@@ -263,7 +272,7 @@ nav a[aria-current=page]{background:var(--ink);color:var(--front)}
 <div id="dock">
   <div class="wrap">
     <div id="toast" role="status" hidden><span id="tt"></span><button id="tdeep" aria-pressed="false">더 다뤄줘</button><button id="tundo">취소</button></div>
-    <div class="lab"><span id="what"></span><span id="time">0:00</span></div>
+    <div class="lab"><button id="mplay" aria-label="재생" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path id="mico" d="M7 4l13 8-13 8z"/></svg></button><span id="what"></span><span id="time">0:00</span><button id="mflag" hidden>표시</button><button id="fold" aria-expanded="true" aria-label="재생 조작 숨기기">숨기기</button></div>
     <div class="strip"><div class="segs" id="segs"></div><div class="fl" id="fl"></div><div id="head"></div>
       <input type="range" id="seek" min="0" max="100" step="1" value="0" aria-label="재생 위치"></div>
     <div class="ctl">
@@ -304,6 +313,12 @@ let kind=mem.get('kind')||'kr';  // 위쪽 탭
 let queue=null, qi=0;    // 표시한 부분만 듣는 중이면 flag id 목록
 let filter=mem.get('filter')||'all', opened=new Set(), si=-1, want=null, blobs=new Map(), fetching=new Set(), saving=0;
 let auto=mem.get('auto')!==false;
+let dockMin=mem.get('fold')===true;   // 하단 조작을 얇은 줄로 접었는지
+const paintFold=()=>{$('dock').classList.toggle('min',dockMin);const b=$('fold');b.textContent=dockMin?'펼치기':'숨기기';b.setAttribute('aria-expanded',String(!dockMin));b.setAttribute('aria-label',dockMin?'재생 조작 펼치기':'재생 조작 숨기기');$('mplay').hidden=!dockMin;$('mflag').hidden=!dockMin||$('flag').hidden};
+$('fold').onclick=()=>{dockMin=!dockMin;mem.set('fold',dockMin);paintFold()};
+$('mplay').onclick=()=>$('play').click();
+$('mflag').onclick=()=>{const f=$('flag');if(!f.hidden&&!f.disabled)f.click()};
+paintFold();
 
 /* 저장 */
 const path=(c,id)=>c+'/'+id;
@@ -479,8 +494,8 @@ addEventListener('keydown',ev=>{
   ev.preventDefault();
 });
 for(const n of ['play','pause','ended'])au.addEventListener(n,()=>{
-  $('ico').setAttribute('d',au.paused?'M7 4l13 8-13 8z':'M6 4h4v16H6zM14 4h4v16h-4z');
-  $('play').setAttribute('aria-label',au.paused?'재생':'멈춤');
+  $('ico').setAttribute('d',au.paused?'M7 4l13 8-13 8z':'M6 4h4v16H6zM14 4h4v16h-4z');$('mico').setAttribute('d',au.paused?'M7 4l13 8-13 8z':'M6 4h4v16H6zM14 4h4v16h-4z');
+  $('play').setAttribute('aria-label',au.paused?'재생':'멈춤');$('mplay').setAttribute('aria-label',au.paused?'재생':'멈춤');
   if(n!=='play')keep(n==='ended');
   if(n==='ended'){if(queue)next();else if(!(auto&&nextEp())){if(away)away.by='end'}}
 });
@@ -557,7 +572,7 @@ function paintFlags(){
   [...$('chapters').children].forEach((x,k)=>{const lo=c.topics[k].t,hi=c.topics[k+1]?.t??c.dur;x.querySelector('.ti').classList.toggle('mk',mine.some(f=>f.start<hi&&f.end>lo))});
   }
   $('tabS').textContent='표시한 부분'+(flags.size?' '+flags.size:'');
-  const k=eps.get(live||cur)?.edition;$('flag').hidden=!!k&&!eco(k);
+  const k=eps.get(live||cur)?.edition;$('flag').hidden=!!k&&!eco(k);$('mflag').hidden=!dockMin||$('flag').hidden;
 }
 function topicOf(e,i){return Math.max(0,e.topics.findLastIndex(t=>t.i<=i))}
 function build(f,s,e){
