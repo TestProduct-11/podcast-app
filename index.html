@@ -76,6 +76,15 @@ nav a[aria-current=page]{background:var(--ink);color:var(--front)}
 .bd th,.bd td{border:1px solid var(--line);padding:6px 9px;vertical-align:top;text-align:start;min-width:9em;max-width:22em}
 .bd th{background:var(--front);font-weight:700;white-space:nowrap}
 .bd .meta{color:var(--soft);font-size:15px}
+.bd ol{margin:0 0 12px;padding-inline-start:1.4em;max-width:40em}
+.bd li{margin-bottom:6px}
+.bd li>ul,.bd li>ol{margin:6px 0 0}
+.bd blockquote{margin:0 0 12px;padding-inline-start:12px;border-inline-start:3px solid var(--line);color:var(--soft);max-width:40em}
+.bd hr{border:0;border-top:1px solid var(--line);margin:20px 0}
+.bd code{font-size:.92em;padding:1px 5px;border-radius:4px;background:var(--front)}
+.bd a{color:var(--mark);text-decoration-thickness:1px;text-underline-offset:4px;overflow-wrap:anywhere}
+#read{padding-bottom:8px;line-height:1.55}
+#read>h2:first-child{margin-top:10px}
 .go{display:inline-flex;align-items:center;min-height:52px;padding-inline:22px;margin-bottom:24px;border-radius:26px;background:var(--deep);color:var(--ondeep);font-weight:700}
 .go:disabled{opacity:.45;cursor:default}
 
@@ -199,7 +208,7 @@ nav a[aria-current=page]{background:var(--ink);color:var(--front)}
     </div>
     <div id="frontL">
       <div class="kinds" id="kinds" role="tablist" aria-label="팟캐스트 종류">
-        <button role="tab" data-k="kr">국내</button><button role="tab" data-k="world">해외</button><button role="tab" data-k="strategy">전략</button><button role="tab" data-k="ai">AI</button><button role="tab" data-k="en" hidden>영어 기록</button>
+        <button role="tab" data-k="kr">국내</button><button role="tab" data-k="world">해외</button><button role="tab" data-k="strategy">전략</button><button role="tab" data-k="ai">AI</button><button role="tab" data-k="tools">도구 조사</button><button role="tab" data-k="en" hidden>영어 기록</button>
       </div>
       <div class="pick">
         <button id="prev" aria-label="이전 회차">‹</button>
@@ -254,7 +263,7 @@ nav a[aria-current=page]{background:var(--ink);color:var(--front)}
       <div class="acts"><button class="p" id="dpip">작은 창 다시 시도</button><button id="dfs" hidden>전체 화면으로 띄우기</button><button id="dcopy">결과 복사</button><button class="del" id="dclose">닫기</button></div>
       <pre id="dtext" hidden></pre>
     </section>
-    <div id="chapters"></div><p class="note" id="msg"></p>
+    <div id="chapters"></div><div id="read" class="bd" hidden></div><p class="note" id="msg"></p>
     <section id="srcs" hidden><h2>출처</h2><ul id="srcl"></ul></section>
     <p class="note" id="arch"><button id="enarch">지난 영어 팟캐스트 기록 보기</button></p></div>
   <div class="wrap bd" id="viewB" hidden>
@@ -295,16 +304,18 @@ const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=nu
 const mmss=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const span=s=>{s=Math.round(s);return s<60?s+'초':Math.floor(s/60)+'분'+(s%60?' '+s%60+'초':'')};
 /* 종류: 국내, 해외, 전략(경제 플레이어의 원래 세 편), 영어 네트워킹, AI 10분 브리핑 */
-const ORDER=['kr','world','strategy','en','ai'], RANK=Object.fromEntries(ORDER.map((k,i)=>[k,i]));
-const ED={kr:'국내편',world:'해외편',strategy:'투자 전략편',en:'영어 네트워킹',ai:'AI 10분 브리핑'};
+const ORDER=['kr','world','strategy','en','ai','tools'], RANK=Object.fromEntries(ORDER.map((k,i)=>[k,i]));
+const ED={kr:'국내편',world:'해외편',strategy:'투자 전략편',en:'영어 네트워킹',ai:'AI 10분 브리핑',tools:'AI 도구 조사'};
 /* 영어 네트워킹은 2026-12-27에 중단: 탭, 처음 고르기, 이어 듣기에서 빼고, 맨 아래 '지난 영어 팟캐스트 기록' 링크로만 연다 */
 const TAB=k=>k!=='en';
-const ARTIST={kr:'매일 경제 팟캐스트',world:'매일 경제 팟캐스트',strategy:'투자 전략 팟캐스트',en:'영어 네트워킹 팟캐스트',ai:'AI 10분 브리핑 팟캐스트'};
+const TEXT=k=>k==='tools';   // 소리 없이 글로만 읽는 종류 (AI 도구 새 기능 조사)
+const ARTIST={kr:'매일 경제 팟캐스트',world:'매일 경제 팟캐스트',strategy:'투자 전략 팟캐스트',en:'영어 네트워킹 팟캐스트',ai:'AI 10분 브리핑 팟캐스트',tools:'AI 도구 조사'};
 const WHO_EN={N:'진행자',A:'상대',B:'나',K:'풀이',Y:'내 차례'};
 const eco=k=>k==='kr'||k==='world'||k==='strategy';
 const day=(d,w)=>{const[y,m,n]=String(d).split('-').map(Number);return m+'월 '+n+'일'+(w?' ('+'일월화수목금토'[new Date(y,m-1,n).getDay()]+')':'')};
 const mem={get(k){try{return JSON.parse(localStorage.getItem('pod.'+k))}catch{return null}},set(k,v){try{localStorage.setItem('pod.'+k,JSON.stringify(v))}catch{}}};
 const safeUrl=u=>/^https:\/\/claude\.ai\/[^\s"'<>]*$/.test(u||'')?u:'';
+const webUrl=u=>/^https?:\/\/[^\s"'<>]+$/.test(u||'')?u:'';   // 글 안의 링크
 
 let db=null, eps=new Map(), flags=new Map(), prog=new Map(), scripts=new Map(), board=new Map();
 let cur=null;            // 화면에 보이는 회차 id
@@ -335,7 +346,7 @@ async function script(id){
   const s=await db.doc(path('scripts',id)).get();
   if(!s.exists)return null;
   const v=JSON.parse(s.data().json);
-  if(!Array.isArray(v.lines))return null;
+  if(!Array.isArray(v.lines)&&typeof v.md!=='string')return null;
   scripts.set(id,v);return v;
 }
 
@@ -344,17 +355,22 @@ const ordered=()=>[...eps.values()].sort((a,b)=>a.date<b.date?1:a.date>b.date?-1
 const byKind=k=>ordered().filter(x=>x.edition===k);
 const isDone=id=>!!(prog.get(id)||mem.get('pos.'+id))?.done;
 const playable=e=>!!e&&e.audio!==false&&!!url(e);
+function okEp(e){   // 자료가 모자란 회차는 화면에 올리지 않는다. 글 회차는 소리와 목차가 없다
+  if(!(e.edition in RANK)||typeof e.date!=='string')return false;
+  if(TEXT(e.edition)){if(typeof(e.title||e.line)!=='string')return false;e.audio=false;e.topics=[];e.dur=0;delete e.src;return true}
+  return !!(url(e)||e.audio===false)&&Array.isArray(e.topics)&&!!e.topics.length&&e.dur>0;
+}
 function drawPick(){
   const e=eps.get(cur);if(e)kind=e.edition;mem.set('kind',kind);
   const latest=ordered()[0]?.date;
   for(const b of $('kinds').children){
     const k=b.dataset.k,l=byKind(k);
     b.disabled=!l.length;b.setAttribute('aria-selected',k===kind);b.hidden=!TAB(k)&&k!==kind;
-    b.toggleAttribute('data-new',l.some(x=>x.date===latest&&playable(x)&&!isDone(x.id)));
+    b.toggleAttribute('data-new',l.some(x=>x.date===latest&&(playable(x)||TEXT(x.edition))&&!isDone(x.id)));
   }
   const l=byKind(kind),dates=l.map(x=>x.date),sel=$('date');
   if(sel.dataset.k!==kind+'|'+dates.join()){sel.replaceChildren(...dates.map(d=>{const o=mk('option','',day(d,1));o.value=d;return o}));sel.dataset.k=kind+'|'+dates.join()}
-  if(e){sel.value=e.date;const i=dates.indexOf(e.date);$('prev').disabled=i>=dates.length-1;$('next').disabled=i<=0;$('len').textContent=Math.round(e.dur/60)+'분'}
+  if(e){sel.value=e.date;const i=dates.indexOf(e.date);$('prev').disabled=i>=dates.length-1;$('next').disabled=i<=0;$('len').textContent=TEXT(e.edition)?'글':Math.round(e.dur/60)+'분'}
   else{$('prev').disabled=$('next').disabled=true;$('len').textContent=''}
 }
 async function show(id){
@@ -362,11 +378,11 @@ async function show(id){
   cur=id;si=-1;const e=eps.get(id),k=e.edition;
   const line=$('line');line.textContent=e.line||e.title||'';if(k==='en')line.setAttribute('lang','en');else line.removeAttribute('lang');
   const sc=$('scene');
-  sc.textContent=k==='en'?(e.n?e.n+'회, ':'')+(e.title||'')+(e.scene?'. '+e.scene:''):k==='ai'?(e.n?e.n+'화'+(e.summary?'. ':''):'')+(typeof e.summary==='string'?e.summary:''):'';
+  sc.textContent=k==='en'?(e.n?e.n+'회, ':'')+(e.title||'')+(e.scene?'. '+e.scene:''):k==='ai'?(e.n?e.n+'화'+(e.summary?'. ':''):'')+(typeof e.summary==='string'?e.summary:''):TEXT(k)&&typeof e.summary==='string'?e.summary:'';
   sc.hidden=!sc.textContent;
   const more=$('more'),doc=safeUrl(e.doc);more.hidden=!doc;if(doc)more.href=doc;else more.removeAttribute('href');
   const orig=$('orig'),ou=eco(k)?'':(safeUrl(e.link)||'');orig.hidden=!ou;if(ou)orig.href=ou;else orig.removeAttribute('href');
-  orig.textContent=k==='en'?'표시와 메모는 나만의 영어 페이지에서':'표시와 메모는 AI 브리핑 페이지에서';
+  orig.textContent=k==='en'?'표시와 메모는 나만의 영어 페이지에서':TEXT(k)?'표시와 메모는 AI 기록 페이지에서':'표시와 메모는 AI 브리핑 페이지에서';
   const br=Array.isArray(e.brief)?e.brief.filter(x=>typeof x==='string'&&x.trim()).slice(0,3):[];
   $('brief').replaceChildren(...br.map(x=>mk('li','',x)));$('brief').hidden=!br.length;$('brief').dataset.h=k==='ai'?'핵심 세 줄':'오늘 이것만';
   const ph=k==='en'&&Array.isArray(e.phrases)?e.phrases.filter(x=>x&&typeof x.en==='string').slice(0,8):[];
@@ -374,10 +390,11 @@ async function show(id){
   const sr=Array.isArray(e.sources)?e.sources.filter(x=>x&&typeof x.t==='string'&&/^https:\/\/[^\s"'<>]+$/.test(x.u||'')).slice(0,30):[];
   $('srcl').replaceChildren(...sr.map(x=>{const li=mk('li'),a=mk('a','',x.t);a.href=x.u;a.target='_blank';a.rel='noopener';li.append(a);return li}));$('srcs').hidden=!sr.length;
   drawPick();swapBtn();
-  if(!queue&&live!==id&&au.paused&&e.audio!==false)load(id,resume(id),false);
+  if(!queue&&live!==id&&au.paused&&e.audio!==false&&!TEXT(k))load(id,resume(id),false);
   let s=null;try{s=await script(id)}catch{}
   if(cur!==id)return;
-  drawChapters(e,s);tick();
+  if(TEXT(k))drawRead(e,s);else drawChapters(e,s);
+  tick();
 }
 function resume(id){
   const a=mem.get('pos.'+id),b=prog.get(id),p=a&&b?(a.at>=b.at?a:b):a||b;
@@ -386,7 +403,7 @@ function resume(id){
 const who=(k,w)=>k==='en'?(WHO_EN[w]||w):k==='ai'?w:'';
 const cls=(k,w)=>k==='en'?(WHO_EN[w]?w:'A'):k==='ai'?(w==='현우'?'H':'X'):(w==='H'?'H':'X');
 function drawChapters(e,s){
-  const box=$('chapters');box.dataset.ep=e.id;box.replaceChildren();opened=new Set();
+  const box=$('chapters');box.dataset.ep=e.id;box.replaceChildren();opened=new Set();$('read').hidden=true;$('read').replaceChildren();
   const k=e.edition;
   $('msg').textContent=e.audio===false?'이 회차의 소리 파일은 플레이어에서 내렸어요. 원본 mp3는 프로젝트 폴더에 있고, 대본과 출처는 여기서 그대로 볼 수 있어요.':s?(k==='en'?'문장을 누르면 그 자리부터 들려요. 내 차례 줄은 소리 없이 쉬는 자리이고 예시 문장이 적혀 있어요.':'문장을 누르면 그 자리부터 들려요.'):'대본을 불러오지 못했어요. 소리는 그대로 들을 수 있어요.';
   e.topics.forEach((t,n)=>{
@@ -409,6 +426,65 @@ function drawChapters(e,s){
   });
   paintFlags();
 }
+/* 글로만 읽는 회차: 목차 대신 보고 본문을 그리고, 연 글은 읽은 것으로 적어 새 표시를 지운다 */
+function drawRead(e,s){
+  const box=$('chapters');box.dataset.ep=e.id;box.replaceChildren();opened=new Set();
+  const r=$('read');r.replaceChildren();r.hidden=false;
+  if(s&&typeof s.md==='string'&&s.md.trim()){md(s.md,r,{h:{'#':'','##':'h2','###':'h3'}});$('msg').textContent='월요일과 목요일 아침에 조사한 글이에요. 관심 표시와 메모는 위의 AI 기록 페이지 링크에서 남길 수 있어요.'}
+  else $('msg').textContent='글을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 열어 주세요.';
+  paintFlags();
+  if(!isDone(e.id)){const v={pos:0,done:true,at:Date.now()};mem.set('pos.'+e.id,v);prog.set(e.id,v);if(db)db.doc(path('progress',e.id)).set(v).catch(()=>{});drawPick()}
+}
+/* 간단한 마크다운 그리기: 제목, 목록(들여쓰기로 중첩, 번호), 표, 인용, 구분선, 굵게, 코드, 링크. HTML 은 글자로만 다룬다 */
+function inl(el,t){
+  const re=/(\*\*[^*\n]+\*\*|`[^`\n]+`|\[[^\]\n]+\]\(https?:\/\/[^\s)]+\)|https?:\/\/[^\s<>"')\]]+)/g;let i=0,m;
+  while((m=re.exec(t))){
+    let x=m[0];if(m.index>i)el.append(t.slice(i,m.index));
+    if(x.startsWith('**'))el.append(inl(mk('strong'),x.slice(2,-2)));
+    else if(x.startsWith('`'))el.append(mk('code','',x.slice(1,-1)));
+    else{
+      if(!x.startsWith('[')){const tr=x.match(/[.,;:]+$/);if(tr){x=x.slice(0,-tr[0].length);re.lastIndex=m.index+x.length}}
+      const l=x.startsWith('[')?x.match(/^\[([^\]]+)\]\((.+)\)$/):[0,x,x],u=webUrl(l[2]);
+      if(u){const a=mk('a','',l[1]);a.href=u;a.target='_blank';a.rel='noopener';el.append(a)}else el.append(l[1]);
+    }
+    i=m.index+x.length;
+  }
+  if(i<t.length)el.append(t.slice(i));return el;
+}
+function md(text,box,o){
+  const H=o.h,lines=text.replace(/\r/g,'').split('\n');let n=0,tbl=null,q=null,stack=[],gap=false;
+  const cells=l=>l.replace(/^\s*\|/,'').replace(/\|\s*$/,'').split('|').map(x=>x.trim());
+  const into=()=>{const t=stack[stack.length-1];return t?t.el.lastElementChild||t.el:box};
+  for(const raw of lines){
+    const l=raw.replace(/\s+$/,'');
+    if(/^\s*\|/.test(l)){
+      stack=[];q=null;
+      if(/^\s*\|\s*:?-{2,}/.test(l))continue;
+      if(!tbl){tbl=mk('table');const w=mk('div','tw');w.append(tbl);box.append(w);tbl.dataset.n=0}
+      const tr=mk('tr'),head=tbl.dataset.n==='0';for(const c of cells(l))tr.append(inl(mk(head?'th':'td'),c));
+      tbl.append(tr);tbl.dataset.n=1;continue;
+    }
+    tbl=null;
+    if(!l.trim()){gap=true;q=null;continue}
+    const hm=l.match(/^(#{1,3})\s+(.*)$/);
+    if(hm){stack=[];q=null;const tag=H[hm[1]];if(tag)box.append(inl(mk(tag),hm[2]));gap=false;continue}
+    if(/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)){stack=[];q=null;box.append(mk('hr'));gap=false;continue}
+    const lm=l.match(/^(\s*)([-*+]|\d+[.)])\s+(.*)$/);
+    if(lm){
+      q=null;const ind=lm[1].replace(/\t/g,'  ').length,num=/\d/.test(lm[2]);
+      while(stack.length&&stack[stack.length-1].ind>ind)stack.pop();
+      let top=stack[stack.length-1];
+      if(top&&top.ind===ind&&(top.el.tagName==='OL')!==num){stack.pop();top=stack[stack.length-1]}
+      if(!top||top.ind<ind){const el=mk(num?'ol':'ul'),s=parseInt(lm[2]);if(num&&s>1)el.start=s;into().append(el);stack.push(top={el,ind})}
+      top.el.append(inl(mk('li'),lm[3]));gap=false;continue;
+    }
+    if(stack.length&&/^\s/.test(l)&&!gap){const li=stack[stack.length-1].el.lastElementChild;li.append(' ');inl(li,l.trim());continue}
+    stack=[];
+    const qm=l.match(/^\s*>\s?(.*)$/);
+    if(qm){if(!q){q=mk('blockquote');box.append(q)}else q.append(mk('br'));inl(q,qm[1]);gap=false;continue}
+    const p=mk('p',o.meta&&n<3&&/^업데이트/.test(l)?'meta':'');inl(p,l.trim());box.append(p);n++;gap=false;
+  }
+}
 function fold(k,on){
   const sec=$('chapters').children[k],d=sec&&sec.querySelector('.txt');if(!d)return;
   d.hidden=!on;on?opened.add(k):opened.delete(k);
@@ -424,7 +500,7 @@ function step(d){const l=byKind(kind),i=l.findIndex(x=>x.id===cur),x=l[i+d];if(x
 $('kinds').onclick=ev=>{
   const b=ev.target.closest('button[data-k]');if(!b||b.disabled)return;
   const k=b.dataset.k,l=byKind(k),d=eps.get(cur)?.date;
-  const x=l.find(y=>y.date===d)||l.find(y=>playable(y)&&!isDone(y.id))||l[0];
+  const x=l.find(y=>y.date===d)||l.find(y=>(playable(y)||TEXT(y.edition))&&!isDone(y.id))||l[0];
   if(x)choose(x.id);
 };
 /* 탭이나 날짜를 바꿔도 듣던 소리는 멈추지 않는다. 멈춰 있을 때만 보는 회차를 소리에 올린다 */
@@ -442,6 +518,7 @@ const url=e=>/^audio\/[\w.\-]+$/.test(e.src||'')?e.src:null;
 let wantPlay=false;
 function load(id,t,go){
   const e=eps.get(id);if(!e)return;
+  if(TEXT(e.edition)){say('이 회차는 소리 없이 읽는 글이에요.');return}
   if(e.audio===false){say('이 회차의 소리 파일은 플레이어에서 내렸어요. 대본과 출처는 그대로 볼 수 있어요.');return}
   if(live!==id){
     if(live)keep();
@@ -523,6 +600,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)keep()});
 /* 지금 어디인지 그리기 */
 function drawStrip(){
   const e=eps.get(live||cur);if(!e)return;
+  if(!live&&TEXT(e.edition)){$('seek').max=1;$('segs').replaceChildren();paintFlags();return}
   $('seek').max=Math.floor(e.dur);
   $('segs').replaceChildren(...e.topics.map((t,k)=>{const to=e.topics[k+1]?.t??e.dur,i=mk('i');i.style.left='calc('+t.t/e.dur*100+'% + 1px)';i.style.width='calc('+(to-t.t)/e.dur*100+'% - 2px)';i.append(mk('b'));return i}));
   paintFlags();
@@ -530,6 +608,7 @@ function drawStrip(){
 const label=e=>day(e.date)+' '+ED[e.edition]+(e.edition==='en'&&e.n?' '+e.n+'회':e.edition==='ai'&&e.n?' '+e.n+'화':'');
 function tick(){
   const e=eps.get(live||cur);if(!e)return;
+  if(!live&&TEXT(e.edition)){$('head').style.left='0%';$('seek').value=0;$('time').textContent='';$('what').textContent=label(e)+', 읽는 글';return}
   const t=live?now():0;
   if(queue&&!au.paused&&want==null){const c=flags.get(queue[qi]);if(!c||t>=c.end+.12)return next()}
   const k=Math.max(0,e.topics.findLastIndex(x=>x.t<=t+.05));
@@ -824,25 +903,7 @@ $('dcopy').onclick=async()=>{try{await navigator.clipboard.writeText($('dtext').
 function drawBoard(){
   const d=board.get('current'),box=$('board'),ok=d&&typeof d.text==='string'&&d.text.trim();
   $('boardempty').hidden=!!ok;box.replaceChildren();if(!ok)return;
-  const lines=d.text.replace(/\r/g,'').split('\n');let i=0,list=null,tbl=null;
-  const cells=l=>l.replace(/^\|/,'').replace(/\|$/,'').split('|').map(x=>x.trim());
-  for(const raw of lines){
-    const l=raw.trimEnd();
-    if(/^\|/.test(l)){
-      if(/^\|\s*:?-{2,}/.test(l))continue;
-      if(!tbl){tbl=mk('table');const w=mk('div','tw');w.append(tbl);box.append(w);tbl.dataset.n=0}
-      const tr=mk('tr'),head=tbl.dataset.n==='0';for(const c of cells(l))tr.append(mk(head?'th':'td','',c));
-      tbl.append(tr);tbl.dataset.n=1;list=null;continue;
-    }
-    tbl=null;
-    if(/^#\s/.test(l)){box.append(mk('h2','',l.slice(2)));list=null}
-    else if(/^##\s/.test(l)){box.append(mk('h3','',l.slice(3)));list=null}
-    else if(/^###\s/.test(l)){box.append(mk('h3','',l.slice(4)));list=null}
-    else if(/^[-*]\s/.test(l)){if(!list){list=mk('ul');box.append(list)}list.append(mk('li','',l.slice(2)))}
-    else if(!l.trim())list=null;
-    else{const p=mk('p',i<3&&/^업데이트/.test(l)?'meta':'',l);box.append(p);list=null}
-    i++;
-  }
+  md(d.text,box,{h:{'#':'h2','##':'h3','###':'h3'},meta:true});
   if(d.updated)$('boardsum').textContent=d.updated.replace(/^(\d{4})-(\d\d)-(\d\d)$/,(m,y,a,b)=>day(m,1))+' 회차 기준이에요. 핵심 숫자, 이어지는 이야기, 느린 변화, 다음에 볼 일정을 회차를 만들 때마다 고쳐요.';
 }
 
@@ -962,7 +1023,7 @@ $('ghgo').onclick=async()=>{
 function first(){
   if(cur&&eps.has(cur)){drawPick();return}
   const l=ordered();
-  if(!l.length){$('line').textContent='아직 올라온 회차가 없어요';$('msg').textContent='매일 아침 국내편, 해외편, 투자 전략편이, 월수금에는 AI 브리핑이 올라와요.';return}
+  if(!l.length){$('line').textContent='아직 올라온 회차가 없어요';$('msg').textContent='매일 아침 국내편, 해외편, 투자 전략편이, 월수금에는 AI 브리핑이, 월요일과 목요일에는 AI 도구 조사가 올라와요.';return}
   const m=l.filter(x=>TAB(x.edition)),base=m.length?m:l,same=base.filter(x=>x.date===base[0].date);
   show((same.find(x=>playable(x)&&!isDone(x.id))||same[0]).id);
 }
@@ -976,7 +1037,7 @@ function start(){
   sub('progress',prog,()=>{});
   sub('board',board,drawBoard);
   sub('flags',flags,()=>{paintFlags();drawClips()});
-  sub('episodes',eps,()=>{clearTimeout(t);for(const[k,e]of eps)if(!(url(e)||e.audio===false)||!Array.isArray(e.topics)||!e.topics.length||!(e.edition in RANK)||typeof e.date!=='string'||!(e.dur>0))eps.delete(k);first();drawStrip();drawClips()});
+  sub('episodes',eps,()=>{clearTimeout(t);for(const[k,e]of eps)if(!okEp(e))eps.delete(k);first();drawStrip();drawClips()});
 }
 if('serviceWorker'in navigator)addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{})});
 start();
