@@ -312,13 +312,14 @@ const $=i=>document.getElementById(i), au=$('au');
 const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const mmss=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const span=s=>{s=Math.round(s);return s<60?s+'초':Math.floor(s/60)+'분'+(s%60?' '+s%60+'초':'')};
-/* 종류: 국내, 해외, 전략(경제 플레이어의 원래 세 편), 영어 네트워킹, AI 10분 브리핑 */
+/* 종류: 국내, 해외, 전략(경제 플레이어의 원래 세 편), 영어 네트워킹, AI 15분 브리핑(7화까지는 10분) */
 const ORDER=['kr','world','strategy','en','ai','tools'], RANK=Object.fromEntries(ORDER.map((k,i)=>[k,i]));
-const ED={kr:'국내편',world:'해외편',strategy:'투자 전략편',en:'영어 네트워킹',ai:'AI 10분 브리핑',tools:'AI 도구 조사'};
+const ED={kr:'국내편',world:'해외편',strategy:'투자 전략편',en:'영어 네트워킹',ai:'AI 15분 브리핑',tools:'AI 도구 조사'};
 /* 영어 네트워킹은 2026-12-27에 중단: 탭, 처음 고르기, 이어 듣기에서 빼고, 맨 아래 '지난 영어 팟캐스트 기록' 링크로만 연다 */
 const TAB=k=>k!=='en';
 const TEXT=k=>k==='tools';   // 소리 없이 글로만 읽는 종류 (AI 도구 새 기능 조사)
-const ARTIST={kr:'매일 경제 팟캐스트',world:'매일 경제 팟캐스트',strategy:'투자 전략 팟캐스트',en:'영어 네트워킹 팟캐스트',ai:'AI 10분 브리핑 팟캐스트',tools:'AI 도구 조사'};
+const ARTIST={kr:'매일 경제 팟캐스트',world:'매일 경제 팟캐스트',strategy:'투자 전략 팟캐스트',en:'영어 네트워킹 팟캐스트',ai:'AI 15분 브리핑 팟캐스트',tools:'AI 도구 조사'};
+const old10=e=>e.edition==='ai'&&e.n<=7,edOf=e=>old10(e)?'AI 10분 브리핑':ED[e.edition],artistOf=e=>old10(e)?'AI 10분 브리핑 팟캐스트':ARTIST[e.edition];   // 7화까지는 10분 회차라 예전 이름 그대로
 const WHO_EN={N:'진행자',A:'상대',B:'나',K:'풀이',Y:'내 차례'};
 const eco=k=>k==='kr'||k==='world'||k==='strategy';
 const day=(d,w)=>{const[y,m,n]=String(d).split('-').map(Number);return m+'월 '+n+'일'+(w?' ('+'일월화수목금토'[new Date(y,m-1,n).getDay()]+')':'')};
@@ -518,7 +519,7 @@ function choose(id){
   show(id);
   if(!live){drawStrip();tick()} // 소리 파일이 없는 회차: 진행 띠를 그 회차 목차에 맞춘다
 }
-function swapBtn(){const on=!!live&&!!cur&&live!==cur&&!queue&&playable(eps.get(cur));$('swap').hidden=!on;if(on)$('swap').textContent='지금 보는 회차 듣기 ('+ED[eps.get(cur).edition]+')'}
+function swapBtn(){const on=!!live&&!!cur&&live!==cur&&!queue&&playable(eps.get(cur));$('swap').hidden=!on;if(on)$('swap').textContent='지금 보는 회차 듣기 ('+edOf(eps.get(cur))+')'}
 $('swap').onclick=()=>{if(cur){queue=null;load(cur,resume(cur),true)}};
 $('enarch').onclick=()=>{const l=byKind('en');if(!l.length)return say('지난 영어 회차가 없어요.');choose(l[0].id);scrollTo({top:0,behavior:'smooth'})};
 
@@ -590,7 +591,7 @@ function nextEp(){
   const e=eps.get(live);if(!e)return false;
   const same=ordered().filter(x=>x.date===e.date&&playable(x)&&TAB(x.edition)),i=same.findIndex(x=>x.id===live);
   const n=same.slice(i+1).find(x=>!isDone(x.id));if(!n)return false;
-  show(n.id);load(n.id,0,true);say('이어서 '+ED[n.edition]+'이에요.');return true;
+  show(n.id);load(n.id,0,true);say('이어서 '+edOf(n)+'이에요.');return true;
 }
 $('auto').onclick=()=>{auto=!auto;mem.set('auto',auto);$('auto').setAttribute('aria-pressed',auto);say(auto?'한 편이 끝나면 같은 날의 다음 편을 이어서 들려요.':'한 편이 끝나면 멈춰요.')};
 $('auto').setAttribute('aria-pressed',auto);
@@ -614,7 +615,7 @@ function drawStrip(){
   $('segs').replaceChildren(...e.topics.map((t,k)=>{const to=e.topics[k+1]?.t??e.dur,i=mk('i');i.style.left='calc('+t.t/e.dur*100+'% + 1px)';i.style.width='calc('+(to-t.t)/e.dur*100+'% - 2px)';i.append(mk('b'));return i}));
   paintFlags();
 }
-const label=e=>day(e.date)+' '+ED[e.edition]+(e.edition==='en'&&e.n?' '+e.n+'회':e.edition==='ai'&&e.n?' '+e.n+'화':'');
+const label=e=>day(e.date)+' '+edOf(e)+(e.edition==='en'&&e.n?' '+e.n+'회':e.edition==='ai'&&e.n?' '+e.n+'화':'');
 function tick(){
   const e=eps.get(live||cur);if(!e)return;
   if(!live&&TEXT(e.edition)){$('head').style.left='0%';$('seek').value=0;$('time').textContent='';$('what').textContent=label(e)+', 읽는 글';return}
@@ -759,8 +760,8 @@ const ms=navigator.mediaSession;
 const ART=[{src:'art.png',sizes:'512x512',type:'image/png'}];
 function session(){
   const e=eps.get(live);if(!ms||!e)return;
-  const title=e.edition==='en'?(e.n?e.n+'회 ':'')+(e.title||'영어 네트워킹'):e.edition==='ai'?(e.n?e.n+'화 ':'')+(e.title||'AI 10분 브리핑'):day(e.date)+(e.edition==='strategy'?' ':' 경제 ')+ED[e.edition];
-  try{ms.metadata=new MediaMetadata({title,artist:ARTIST[e.edition],album:e.line||'',artwork:ART})}catch{try{ms.metadata=new MediaMetadata({title,artist:ARTIST[e.edition],album:e.line||''})}catch{}}
+  const title=e.edition==='en'?(e.n?e.n+'회 ':'')+(e.title||'영어 네트워킹'):e.edition==='ai'?(e.n?e.n+'화 ':'')+(e.title||edOf(e)):day(e.date)+(e.edition==='strategy'?' ':' 경제 ')+ED[e.edition];
+  try{ms.metadata=new MediaMetadata({title,artist:artistOf(e),album:e.line||'',artwork:ART})}catch{try{ms.metadata=new MediaMetadata({title,artist:artistOf(e),album:e.line||''})}catch{}}
   const on={play:()=>au.play().catch(()=>{}),pause:()=>{if(away)away.by='me';au.pause()},stop:()=>{if(away)away.by='me';au.pause()},
     seekbackward:()=>jump(-10),seekforward:()=>jump(10),previoustrack:()=>jump(-5),nexttrack:()=>{if(!nextEp())jump(10)},enterpictureinpicture:()=>pipOn(),
     seekto:d=>{if(d.seekTime==null)return;queue=null;jump(d.seekTime-now())}};
@@ -824,7 +825,7 @@ function pwrap(g,text,x,y,w,lh,max){
 function pdraw(){
   const e=eps.get(live||cur),g=pc.getContext('2d'),W=pc.width,H=pc.height;
   g.fillStyle='#4a0d27';g.fillRect(0,0,W,H);
-  g.fillStyle='#fbe2d8';g.textBaseline='top';g.font='500 22px system-ui,sans-serif';g.fillText(e?ARTIST[e.edition]:'매일 팟캐스트',36,30);
+  g.fillStyle='#fbe2d8';g.textBaseline='top';g.font='500 22px system-ui,sans-serif';g.fillText(e?artistOf(e):'매일 팟캐스트',36,30);
   if(!e)return;
   const t=live?now():0,k=Math.max(0,e.topics.findLastIndex(x=>x.t<=t+.05));
   g.font='700 40px system-ui,sans-serif';g.fillText(label(e),36,68);
@@ -1032,7 +1033,7 @@ $('ghgo').onclick=async()=>{
 function first(){
   if(cur&&eps.has(cur)){drawPick();return}
   const l=ordered();
-  if(!l.length){$('line').textContent='아직 올라온 회차가 없어요';$('msg').textContent='매일 아침 국내편, 해외편, 투자 전략편이, 월수금에는 AI 브리핑이, 월요일과 목요일에는 AI 도구 조사가 올라와요.';return}
+  if(!l.length){$('line').textContent='아직 올라온 회차가 없어요';$('msg').textContent='매일 아침 국내편, 해외편, 투자 전략편, AI 15분 브리핑이, 월요일과 목요일에는 AI 도구 조사가 올라와요.';return}
   const m=l.filter(x=>TAB(x.edition)),base=m.length?m:l,same=base.filter(x=>x.date===base[0].date);
   show((same.find(x=>playable(x)&&!isDone(x.id))||same[0]).id);
 }
