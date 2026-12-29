@@ -117,6 +117,13 @@ nav a[aria-current=page]{color:var(--ink);font-weight:700}
 .txt p[lang=en]{letter-spacing:-.005em}
 .s{cursor:pointer;border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone;padding-block:2px}
 .s:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
+/* 구간 고르는 중: 손가락으로 길게 누른 채 끌 수 있게 브라우저의 글자 선택을 잠시 끈다. 손잡이는 고른 구간의 앞뒤에 붙는다 */
+@media (pointer:coarse){.grab .s{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}}
+.hd{position:absolute;z-index:4;width:44px;height:44px;margin:-22px 0 0 -22px;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.hd::before{content:"";position:absolute;left:14px;top:14px;width:16px;height:16px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--bg)}
+.hd::after{content:"";position:absolute;left:21px;width:2px;height:22px;background:var(--accent)}
+#hs::after{top:28px}#he::after{bottom:28px}
+.hd[data-on]{cursor:grabbing}
 .s.f{background:var(--hi);color:var(--onhi)}
 .s.on{text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:5px}
 .s.f.on{text-decoration-color:var(--accent)}
@@ -196,6 +203,7 @@ nav a[aria-current=page]{color:var(--ink);font-weight:700}
 #wl:empty{display:none}
 #what::after{content:"";position:absolute;right:4px;top:50%;width:6px;height:6px;border:solid var(--soft);border-width:1.5px 0 0 1.5px;transform:translateY(-1px) rotate(45deg)}
 #what[aria-expanded=true]::after{transform:translateY(-5px) rotate(225deg)}
+#what:disabled{color:inherit}
 #what:disabled::after,#dock.picking #what::after{display:none}
 #toc{max-height:min(48vh,400px);overflow-y:auto;overscroll-behavior:contain;border-bottom:1px solid var(--line);margin-bottom:2px;padding-bottom:6px}
 #toc .part{padding:12px 0 2px}
@@ -344,9 +352,10 @@ nav a[aria-current=page]{color:var(--ink);font-weight:700}
       <button data-f="all">전체</button><button data-f="deeper">더 다뤄 달라고 한 것</button><button data-f="open">아직 다시 안 다룬 것</button><button data-f="asks">질문한 것</button>
     </div>
     <div id="clips"></div><div id="qlist" hidden></div>
-    <p class="empty" id="empty">듣다가 관심 가는 대목에서 관심 표시 버튼을 누르면 바로 앞 20초쯤이 여기에 모여요. 시작과 끝을 직접 정하려면 구간 골라 표시를 누르고 첫 문장과 끝 문장을 누르세요. AI Tool에서는 항목을 바로 누르면 돼요. 다음 회차와 조사를 만들 때 이 목록을 먼저 읽고 새 소식이나 더 깊은 설명을 준비해요.</p>
+    <p class="empty" id="empty">듣다가 관심 가는 대목에서 관심 표시 버튼을 누르면 바로 앞 20초쯤이 여기에 모여요. 시작과 끝을 직접 정하려면 구간 골라 표시를 누르고, 첫 문장과 끝 문장을 누르거나 길게 누른 채 끌어 고르세요. AI Tool에서는 항목을 바로 누르면 돼요. 다음 회차와 조사를 만들 때 이 목록을 먼저 읽고 새 소식이나 더 깊은 설명을 준비해요.</p>
   </div>
 </main>
+<i class="hd" id="hs" hidden></i><i class="hd" id="he" hidden></i>
 <div id="dock">
   <div class="wrap">
     <div id="toast" role="status" hidden><span id="tt"></span><button id="tdeep" aria-pressed="false">더 다뤄줘</button><button id="tmemo">메모</button><button id="tedit">구간 고치기</button><button id="tundo">취소</button></div>
@@ -1115,17 +1124,79 @@ function paintPick(){
   const on=!!pick;$('dock').classList.toggle('picking',on);$('pick').hidden=!on;paintFold();$('mflag').hidden=!dockMin||$('flag').hidden;
   const e=on&&eps.get(pick.ep),has=on&&pick.i!=null;
   for(const a of spans()){const i=+a.dataset.i;a.classList.toggle('p',!!has&&i>=pick.i&&i<=pick.j)}
-  if(!on)return;
+  grips();if(!on)return;
   const txt=TEXT(e.edition),mk1=canMark(e.edition),L=scripts.get(e.id).lines,n=has?pick.j-pick.i+1:0,pt=$('pt');
-  if(!has)pt.textContent=txt?'표시하거나 물어볼 항목을 누르세요.':'첫 문장을 누르고, 이어서 끝 문장을 누르세요.';
+  if(!has)pt.textContent=txt?'표시하거나 물어볼 항목을 누르거나, 길게 누른 채 끌어 고르세요.':'첫 문장과 끝 문장을 누르거나, 길게 누른 채 끌어 고르세요.';
   else pt.replaceChildren(mk('b','',txt?'항목 '+n+'개. ':'문장 '+n+'개, '+span(L[pick.j][1]-L[pick.i][0])+'. '),
-    pick.term?'고른 말: '+pick.term.slice(0,40):pick.fresh?'지금 들리는 문장이에요. 다른 문장을 누르면 거기서 시작해요.':'다른 '+(txt?'항목':'문장')+'을 누르면 거기까지 맞춰져요.');
+    pick.term?'고른 말: '+pick.term.slice(0,40):pick.fresh?'지금 들리는 문장이에요. 다른 문장을 누르면 거기서 시작해요.':'동그란 손잡이를 끌거나 다른 '+(txt?'항목':'문장')+'을 누르면 맞춰져요.');
   $('adj').hidden=!has;$('pa').hidden=!has;if(!has)return;
   $('s0').disabled=pick.i<=0;$('s1').disabled=$('e0').disabled=pick.i>=pick.j;$('e1').disabled=pick.j>=count(e)-1;
   $('pflag').hidden=!mk1;$('pflag').textContent=pick.id?'구간 저장':'관심 표시';$('pdel').hidden=!pick.id;
   $('ptry').hidden=txt||!playable(e);$('ptry').textContent=trial?'멈추기':'들어 보기';
 }
 $('pcancel').onclick=endPick;
+
+/* 끌어서 고르기. 두 가지다: 길게 누른 채 끌기(새로 고른다), 구간 앞뒤의 동그란 손잡이 끌기(한쪽만 옮긴다).
+   길게 누르기 전에 손가락이 움직이면 평소처럼 화면이 움직인다. 위아래 끝까지 끌면 화면이 따라 움직인다 */
+let hold=0,drag=null;    // drag: {a 고정된 문장, side 손잡이면 0 앞 1 뒤, x, y, dy 손잡이와 글줄의 차이}
+const HOLD=300;
+function lineAt(x,y){    // 그 자리의 문장. 줄 사이나 여백이면 가장 가까운 문장
+  let best=null,d=1e9;
+  for(const a of spans()){
+    const o=a.getBoundingClientRect();if(!o.height||o.top-y>d||y-o.bottom>d)continue;
+    for(const r of a.getClientRects()){const v=(y<r.top?r.top-y:y>r.bottom?y-r.bottom:0)*4+(x<r.left?r.left-x:x>r.right?x-r.right:0);if(v<d){d=v;best=a}}
+  }
+  return best?+best.dataset.i:null;
+}
+function dragTo(){
+  const n=lineAt(drag.x,drag.y);if(n==null||!pick)return;
+  const i=Math.min(drag.a,n),j=Math.max(drag.a,n);if(pick.i===i&&pick.j===j)return;
+  Object.assign(pick,{i,j,term:'',fresh:false});paintPick();
+}
+function dragOn(a,x,y,dy=0){
+  if(trial)untry();
+  drag={a,x,y:y+dy,dy,raf:0};
+  const run=()=>{if(!drag)return;const y=drag.y-drag.dy,lim=$('dock').getBoundingClientRect().top,v=y<70?-(70-y)/6:y>lim-60?(y-lim+60)/6:0;if(v){scrollBy(0,Math.max(-14,Math.min(14,v)));dragTo()}drag.raf=requestAnimationFrame(run)};
+  drag.raf=requestAnimationFrame(run);
+}
+function dragOff(){clearTimeout(hold);hold=0;if(!drag)return;cancelAnimationFrame(drag.raf);drag=null;selGone=Date.now();grips()}
+function heldAt(x,y){hold=0;if(!pick||selOn)return;const n=lineAt(x,y);if(n==null)return;pick.fresh=false;dragOn(n,x,y);pick.i=null;dragTo();try{navigator.vibrate?.(12)}catch{}}
+let t0=null;
+$('viewL').addEventListener('touchstart',ev=>{
+  clearTimeout(hold);hold=0;if(ev.touches.length>1)return dragOff();
+  const a=pick&&!selOn&&ev.target.closest('.s');if(!a||ev.target.closest('a,button,input,.qa'))return;
+  const t=ev.touches[0];t0=[t.clientX,t.clientY];hold=setTimeout(heldAt,HOLD,...t0);
+},{passive:true});
+$('viewL').addEventListener('touchmove',ev=>{
+  const t=ev.touches[0];
+  if(drag){if(ev.cancelable)ev.preventDefault();drag.x=t.clientX;drag.y=t.clientY;dragTo()}
+  else if(hold&&Math.hypot(t.clientX-t0[0],t.clientY-t0[1])>10){clearTimeout(hold);hold=0}
+},{passive:false});
+for(const n of ['touchend','touchcancel'])$('viewL').addEventListener(n,ev=>{if(drag&&ev.cancelable)ev.preventDefault();dragOff()},{passive:false});
+$('viewL').addEventListener('contextmenu',ev=>{if((drag||hold)&&ev.target.closest('.s'))ev.preventDefault()});
+for(const[id,end]of [['hs',0],['he',1]]){
+  const h=$(id);let at=null;
+  h.onpointerdown=ev=>{if(!pick||pick.i==null||ev.button)return;ev.preventDefault();h.setPointerCapture(ev.pointerId);h.dataset.on='';const r=edge(end);at=[ev.clientX,ev.clientY,(r.top+r.bottom)/2-ev.clientY]};
+  h.onpointermove=ev=>{
+    if(!at)return;
+    if(!drag){if(Math.hypot(ev.clientX-at[0],ev.clientY-at[1])<5)return;dragOn(end?pick.i:pick.j,ev.clientX,ev.clientY,at[2])}
+    drag.x=ev.clientX;drag.y=ev.clientY+at[2];dragTo();
+  };
+  h.onpointerup=h.onpointercancel=ev=>{
+    if(!at)return;at=null;delete h.dataset.on;if(drag)return dragOff();
+    if(ev.type==='pointerup'){h.hidden=true;const a=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('.s');if(a&&pick)tap(+a.dataset.i);else grips()}   // 끌지 않고 누른 것은 아래 문장을 누른 것으로 본다
+  };
+}
+/* 구간의 첫 줄이나 끝 줄이 화면에 놓인 자리 */
+const edge=end=>{const a=page().querySelector('.s[data-i="'+(end?pick.j:pick.i)+'"]'),r=a?[...a.getClientRects()].filter(x=>x.width&&x.height):[];return end?r[r.length-1]:r[0]};
+function grips(){
+  document.body.classList.toggle('grab',!!pick&&!selOn);
+  for(const[id,end]of [['hs',0],['he',1]]){
+    const h=$(id),r=pick&&pick.i!=null&&!selOn&&!pick.fresh?edge(end):null;h.hidden=!r;if(!r)continue;
+    const x=end?r.right:r.left;h.style.left=Math.min(innerWidth-24,Math.max(20,x+scrollX))+'px';h.style.top=(end?r.bottom+10:r.top-10)+scrollY+'px';
+  }
+}
+addEventListener('resize',grips);new ResizeObserver(grips).observe($('viewL'));
 $('pickb').onclick=()=>{
   const e=eps.get(cur);if(!e)return;
   if(location.hash&&location.hash!=='#listen'){location.hash='listen';route()}
@@ -1164,7 +1235,7 @@ async function edit(id){const f=flags.get(id);if(f&&await goTo(f.ep,f.i))openPic
 /* 글을 길게 눌러 끌어 고르면(갤럭시의 파란 손잡이) 그 문장들이 그대로 골라진다 */
 document.addEventListener('selectionchange',()=>{
   const g=getSelection(),on=!!g&&!g.isCollapsed&&!!g.rangeCount;
-  if(selOn&&!on)selGone=Date.now();selOn=on;clearTimeout(selT);
+  if(selOn&&!on)selGone=Date.now();if(selOn!==on){selOn=on;grips()}clearTimeout(selT);
   if(on)selT=setTimeout(fromSel,350);
 });
 function fromSel(){
