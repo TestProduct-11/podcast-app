@@ -727,6 +727,90 @@ const N=(()=>{
   return f;
 })();
 /*>N*/
+/*W<*/
+/* 영어 이름과 약자 표기: 대본은 목소리가 읽도록 전부 한글로 적는다(오픈에이아이, 이티에프, 십오분 브리핑).
+   화면에서만 OpenAI, ETF, 15분 브리핑으로 바꾼다. 저장된 글과 음성은 그대로다.
+   바꾸는 것: 사전에 있는 말(아래 SEED 와 저장소의 board/names), 영어 글자 이름만으로 된 약자(아이엠에프), 방송 이름과 회차 번호.
+   두 가지로 읽히면 한글 그대로 둔다. 사전의 셋째 칸: 없으면 낱말 전체(뒤에 조사만 올 때), 1 이면 낱말 첫머리, 2 면 낱말 어디에 있어도.
+   둘째 칸이 빈 글이면 그 말은 바꾸지 않는다. */
+const W=(()=>{
+  const SEED=[
+    ['오픈에이아이','OpenAI',1],['챗지피티','ChatGPT',1],['엑스에이아이','xAI'],['스페이스엑스','SpaceX',1],
+    ['에이아이','AI',2],['지피티','GPT',2],['엘엘엠','LLM',2],['지피유','GPU',2],['씨피유','CPU',2],['엔피유','NPU',2],['티피유','TPU'],['엠씨피','MCP'],
+    ['이티에프','ETF',2],['지디피','GDP',2],['에스앤피','S&P',2],['에이치비엠','HBM',1],['디램','D램',1],['디디알 파이브','DDR5'],['디디알','DDR'],
+    ['에스케이','SK',1],['엘지','LG',1],['케이비','KB',1],['엔에이치','NH',1],['씨제이','CJ',1],['지에스','GS',1],['엘에스','LS',1],['에이치디','HD',1],['케이티','KT'],['엠에스','MS'],['지엠','GM'],
+    ['제이피모건','JP모건',1],['비엔피파리바','BNP파리바',1],['핵브이씨','Hack VC'],['티아이파이브','Ti5'],['와이씨','YC'],
+    ['아이티','IT'],['아이피','IP'],['아이알','IR'],['피에프','PF'],['브이씨','VC'],['피이','PE'],['엘피','LP'],['지피','GP'],['유아이','UI'],['유엑스','UX'],['에이치알','HR'],['에이알','AR'],['브이알','VR'],['엑스알','XR'],
+    ['씨이오','CEO'],['씨티오','CTO'],['씨오오','COO'],['이씨비','ECB'],['오이씨디','OECD'],['피씨이','PCE'],['엘엔지','LNG'],['엘피지','LPG'],['피이알','PER'],['피비알','PBR'],['알오이','ROE'],['씨엘오','CLO'],['비디시','BDC'],['엠알알','MRR'],['티엠티','TMT'],
+    ['지엘디','GLD'],['유유피','UUP'],['티엘티','TLT'],['지티씨','GTC'],['아이오티','IoT'],['피오씨','PoC'],['비투비','B2B'],['비투씨','B2C'],['오펙플러스','OPEC+'],['오펙 플러스','OPEC+'],['오펙','OPEC'],['에비타','EBITDA'],
+    ['시리즈에이','시리즈A'],['시리즈비','시리즈B'],['시리즈씨','시리즈C'],['시리즈디','시리즈D'],['시리즈이','시리즈E'],['시리즈에프','시리즈F'],
+    ['케이자형','K자형',1],['케이 자형','K자형',1],['케이','K'],['엑스','X']
+  ];
+  const LET={에이치:'H',더블유:'W',에이:'A',에프:'F',아이:'I',제이:'J',케이:'K',에스:'S',브이:'V',엑스:'X',와이:'Y',제트:'Z',비:'B',씨:'C',시:'C',디:'D',이:'E',지:'G',엘:'L',엠:'M',엔:'N',오:'O',피:'P',큐:'Q',알:'R',티:'T',유:'U',앤:'&'};
+  const LK=Object.keys(LET).sort((a,b)=>b.length-a.length);
+  const HAN=/[가-힣]/,run=(t,p)=>{let q=p;while(q<t.length&&HAN.test(t[q]))q++;return t.slice(p,q)};
+  /* 약자 뒤에 붙어도 되는 말: 조사와 어미 */
+  const J='(?:에서는|에서도|에서|에게|에는|에도|에선|에|으로는|으로도|으로|로는|로도|로|이라는|이라고|이라서|이라면|이라도|이라|라는|라고|라서|라면|라도|라|이란|란|이나|나|이랑|랑|이든|든|이고|고|이며|며|이면|면|인데|인지|인|일|이지만|지만|이니까|니까|이거든요|거든요|이잖아요|잖아요|이네요|네요|이군요|군요|이에요|예요|이었어요|였어요|이었고|였고|이었죠|였죠|이었는데|였는데|이었습니다|였습니다|입니다|이죠|죠|요|은|는|이|가|을|를|의|와|과|도|만이|만을|만|뿐이|뿐인|뿐|까지가|까지를|까지|부터가|부터|보다|처럼|만큼|쯤|마다|하고|한테|조차|밖에|때문|같은|같이|대로|엔)';
+  /* 조사 하나에 는, 도, 만, 요, 의 가 더 붙는 데까지만 본다(에서만은, 이고요). 에이 를 에 와 이 로 읽지 않게 아무 조사나 잇지는 않는다 */
+  const TAIL=new RegExp('^(?:들|용|발|주|형|급|판|식)?(?:'+J+'(?:은|는|도|만|요|의){0,2})?$'),ok=(t,p)=>TAIL.test(run(t,p));
+  const JONG=c=>(c.charCodeAt(0)-0xac00)%28;
+  const sino=s=>{const m=s&&s.match(/^(?:([일이삼사오육칠팔구])?(백))?(?:([일이삼사오육칠팔구])?(십))?([일이삼사오육칠팔구])?$/),d=c=>'일이삼사오육칠팔구'.indexOf(c)+1;return m?(m[2]?(m[1]?d(m[1]):1)*100:0)+(m[4]?(m[3]?d(m[3]):1)*10:0)+(m[5]?d(m[5]):0):null};
+  const PJ='(?:입니다|였습니다|이었습니다|였어요|이었어요|예요|이에요|에서|에|의|부터|까지|는|은|를|도|와|과|로|였|이었)';
+  const SHOW=/(?<![가-힣])(?:(오|십|십오|이십|삼십)분에서 )?(오|십|십오|이십|삼십)분 브리핑/g;
+  const EPA=new RegExp('(브리핑 )([일이삼사오육칠팔구십백]+)화(?='+PJ+'?(?![가-힣]))','g');
+  const EPB=new RegExp('(?<![가-힣])([삼사오육칠팔구]|[일이삼사오육칠팔구]?십[일이삼사오육칠팔구]?|[일이삼사오육칠팔구]?백[일이삼사오육칠팔구십]*)화(?='+PJ+'?(?![가-힣]))','g');
+  let by=new Map();const memo=new Map();
+  function set(more){
+    const all=new Map();
+    for(const x of [...SEED,...(Array.isArray(more)?more:[])])if(Array.isArray(x)&&typeof x[0]==='string'&&typeof x[1]==='string'&&/^[가-힣][가-힣 ]*[가-힣]$/.test(x[0])&&x[1].length<41)all.set(x[0],{k:x[0],v:x[1],m:x[2]===1||x[2]===2?x[2]:0});
+    by=new Map();for(const e of [...all.values()].sort((a,b)=>b.k.length-a.k.length)){const l=by.get(e.k[0]);l?l.push(e):by.set(e.k[0],[e])}
+    memo.clear();
+  }
+  /* p 가 낱말 첫머리일 때, 영어 글자 이름만으로 된 약자를 읽는다. 세 글자부터(두 글자는 에이아이, 에스케이처럼 둘 다 두 음절 이름일 때만),
+     한 음절 이름뿐이면(지디피) 흔한 낱말과 겹치므로 사전에 있을 때만 바꾼다 */
+  function abbr(t,p){
+    const seq=[];let q=p;
+    for(;;){const k=LK.find(k=>t.startsWith(k,q));if(!k)break;q+=k.length;seq.push([k,q])}
+    const good=n=>{
+      const s=seq.slice(0,n).map(x=>x[0]);if(s[0]==='앤'||s[n-1]==='앤'||s.some((k,i)=>k==='앤'&&s[i+1]==='앤'))return false;
+      const amp=s.includes('앤'),L=s.filter(k=>k!=='앤'),m=L.filter(k=>k.length>1).length;
+      return L.length>2?m>0||amp:L.length===2&&(m===2||amp);
+    };
+    const c=[];for(let n=seq.length;n>1;n--)if(good(n)&&ok(t,seq[n-1][1]))c.push(n);
+    if(!c.length)return null;
+    let n=c[0];
+    /* 디에스알이죠: 받침 있는 글자 뒤의 이 는 조사로 읽는다. 그 밖에 둘로 읽히면(에이아이지만) 여기서는 바꾸지 않는다 */
+    if(c.length>1){if(c.length===2&&c[1]===n-1&&seq[n-1][0]==='이'&&JONG(seq[n-2][0].slice(-1)))n=c[1];else return null}
+    return{end:seq[n-1][1],out:seq.slice(0,n).map(x=>LET[x[0]]).join('')};
+  }
+  function one(t,ai){
+    t=t.replace(SHOW,(m,a,b)=>(a?sino(a)+'분에서 ':'')+sino(b)+'분 브리핑').replace(EPA,(m,a,b)=>sino(b)?a+sino(b)+'화':m);
+    if(ai)t=t.replace(EPB,(m,a)=>sino(a)?sino(a)+'화':m);
+    let s='',i=0;
+    while(i<t.length){
+      const c=t[i];
+      if(!HAN.test(c)){s+=c;i++;continue}
+      const start=i===0||!/[가-힣A-Za-z0-9]/.test(t[i-1]);let hit=null;
+      for(const e of by.get(c)||[]){
+        if(!t.startsWith(e.k,i)||e.m!==2&&!start||!e.m&&!ok(t,i+e.k.length))continue;
+        hit={end:i+e.k.length,out:e.v};break;
+      }
+      if(start){const a=abbr(t,i);if(a&&(!hit||a.end>hit.end))hit=a}
+      if(hit){s+=hit.out||t.slice(i,hit.end);i=hit.end;continue}
+      s+=c;i++;
+    }
+    return s;
+  }
+  const f=(t,id)=>{
+    if(typeof t!=='string'||!HAN.test(t))return t;
+    const ai=/-ai$/.test(id||''),k=(ai?'a':'')+t;let r=memo.get(k);
+    if(r===undefined){r=one(t,ai);memo.set(k,r)}
+    return r;
+  };
+  f.set=set;set([]);
+  return f;
+})();
+/*>W*/
 /* 글로 쓴 자료의 날짜: 2026-12-29, 12/21~28 을 12월 29일, 12월 21일~28일로. 3/4 같은 분수는 두고, 다른 해면 연도를 붙인다 */
 let DY='';
 const D=t=>String(t??'').replace(/(?<![\w\/#.-])(20\d\d)-(\d\d)-(\d\d)(?![\w\/-])(?:( ?~ ?)(\d\d)-(\d\d)(?![\w\/-]))?/g,(m,y,a,b,w,c,d)=>(y===DY?'':y+'년\u00a0')+ +a+'월\u00a0'+ +b+'일'+(w?w+ +c+'월\u00a0'+ +d+'일':''))
@@ -741,7 +825,7 @@ let db=null, eps=new Map(), flags=new Map(), prog=new Map(), scripts=new Map(), 
 let sample=null;         // 고른 부분을 물어볼 Claude (없으면 새 대화로 여는 링크를 준다)
 /* 화면에 숫자로 보이기. 애매한 자리는 같은 회차의 다른 숫자를 보고 푼다 */
 const EV=new Map(),WIDE=new Set();
-const X=(t,id)=>N(String(t??''),EV.get(id)||undefined);
+const X=(t,id)=>N(W(String(t??''),id),EV.get(id)||undefined);
 let cur=null;            // 화면에 보이는 회차 id
 let live=null;           // 오디오에 올라간 회차 id
 let kind=GRP(mem.get('kind')||'daily');  // 위쪽 탭
@@ -1584,6 +1668,14 @@ function planEnd(e,P){
   setAt(e.topics[P.on[0]].t);rest=null;tick();say('고른 챕터를 다 들었어요. 나머지도 들으려면 전부를 누르세요.');
 }
 
+/* 영어 이름 사전(board/names): 제작 때 더한 표기를 받아 화면의 대본을 다시 적는다 */
+let nameSrc='';
+function readNames(){
+  const src=board.get('names')?.json||'';if(src===nameSrc)return;nameSrc=src;
+  let l=[];try{l=JSON.parse(src)}catch{}W.set(l);termSrc=null;FL.clear();
+  const box=$('chapters'),s=cur&&scripts.get(cur);
+  if(s&&Array.isArray(s.lines)&&box.dataset.ep===cur)for(const a of box.querySelectorAll('.txt .s')){const r=s.lines[+a.dataset.i];if(Array.isArray(r))a.textContent=X(String(r[3]??''),cur)}
+}
 /* 용어 뜻: 해설집에서 옮긴 말(board/terms)이 대본에 나오면 챕터마다 처음 한 번만 점선을 긋는다. 누르면 아래에 뜻이 나온다 */
 let TRE=null,tipAt=null,termSrc='';const TK=new Map();
 const JO='(?:은|는|이|가|을|를|의|에|에서|에게|로|으로|와|과|랑|이랑|도|만|까지|부터|보다|처럼|이나|나|고|이고|며|이며|면|이면|인|인데|인지|란|이란|라는|이라는|라고|이라고|라|이라|예요|이에요|였어요|이었어요|였고|이었고|이죠|죠|요|들|형|쯤|마다|하고|입니다|때문)';
@@ -1591,7 +1683,7 @@ const esc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 function readTerms(){
   const src=board.get('terms')?.json||'';if(src===termSrc)return;termSrc=src;
   let l=[];try{l=JSON.parse(src)}catch{}TK.clear();
-  for(const x of Array.isArray(l)?l:[])if(x&&typeof x.t==='string'&&typeof x.m==='string')for(const k of Array.isArray(x.k)?x.k:[x.t])if(typeof k==='string'&&k.trim().length>1)TK.set(k.trim(),x);
+  for(const x of Array.isArray(l)?l:[])if(x&&typeof x.t==='string'&&typeof x.m==='string')for(const k of Array.isArray(x.k)?x.k:[x.t])if(typeof k==='string'&&k.trim().length>1){TK.set(k.trim(),x);const d=W(k.trim());if(d.length>1&&!TK.has(d))TK.set(d,x)}
   const ks=[...TK.keys()].sort((a,b)=>b.length-a.length).map(esc);
   TRE=ks.length?new RegExp('(?<![가-힣A-Za-z0-9])('+ks.join('|')+')(?='+JO+'{0,3}(?![가-힣A-Za-z0-9]))','g'):null;
   paintTerms();
@@ -1633,7 +1725,7 @@ const SAME=[['칩','반도체'],['연준','연방준비'],['etf','이티에프',
 const gap=(w,j='\\s?')=>[...w].map(esc).join(j),WB='(?<![가-힣a-z0-9])';
 const word1=w=>/^\d/.test(w)?'(?<![\\d.,])(?<![만억조]\\s?)'+gap(w,',?')+'(?!\\d|[.,]\\d)':w.length<2?WB+esc(w)+'(?='+JO+'{0,3}(?![가-힣a-z0-9]))':esc(w)+'|'+WB+gap(w);
 const words=q=>q.split(/\s+/).map(flat).filter(Boolean).map(w=>(SAME.find(l=>l.includes(w))||[w]));
-const query=q=>{const W=words(q),l=W.map(a=>new RegExp(a.map(word1).join('|'),'i'));return{W,l,dig:W.some(a=>/\d/.test(a[0])),all:W.length>1?new RegExp(WB+W.map(a=>'(?:'+a.map(x=>gap(x)).join('|')+')').join('\\s?'),'i'):null}};
+const query=q=>{const W=words(q),l=W.map(a=>new RegExp(a.map(word1).join('|'),'i'));return{W,l,dig:W.some(a=>a.some(x=>/[\da-z]/.test(x))),all:W.length>1?new RegExp(WB+W.map(a=>'(?:'+a.map(x=>gap(x)).join('|')+')').join('\\s?'),'i'):null}};
 const headRe=w=>HR.get(w)||(HR.set(w,new RegExp(w[0]==='^'?'^'+gap(w.slice(1)):WB+gap(w),'i')),HR.get(w)),HR=new Map();   // 챕터 제목의 낱말. ^ 로 시작하면 제목 맨 앞에서만
 const texts=id=>{   // 문장마다 찾을 글. 화면 표기(숫자)는 숫자를 찾을 때만 만든다
   let f=FL.get(id);if(f)return f;const s=scripts.get(id),T=(s.lines?s.lines.map(l=>l&&l[3]):s.md.split('\n').map(l=>l.replace(/^[\s>*#|+-]+|\*\*|`|\[|\]\([^)]*\)/g,' ').replace(/\s*\|\s*/g,', ').trim())).map(x=>String(x??''));
@@ -2076,7 +2168,7 @@ $('dcopy').onclick=async()=>{try{await navigator.clipboard.writeText($('dtext').
 
 /* 현황판: 제작 때 올린 글(제목, 표, 목록, 문단)을 그대로 보여 준다 */
 function drawBoard(){
-  readTerms();readStories();
+  readNames();readTerms();readStories();
   const d=board.get('current'),box=$('boardmd'),ok=d&&typeof d.text==='string'&&d.text.trim();
   $('boardempty').hidden=!!ok;box.replaceChildren();if(!ok)return;
   DY=String(d.updated||new Date().getFullYear()).slice(0,4);md(d.text,box,{h:{'#':null,'##':'h3','###':'h3'},meta:true});
