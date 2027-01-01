@@ -557,14 +557,18 @@ const N=(()=>{
   const tail=(t,p)=>TAIL.test(run(t,p));
   const PCT={퍼센트포인트:'%p',퍼센트:'%',베이시스포인트:'bp'};
   /* 한 자리 한자어 수도 받는 단위 */
-  const U1='퍼센트포인트 퍼센트 베이시스포인트 포인트 달러 센트 엔 위안 유로 원 년물 년 개월 분기 주 분 초 층 위 차 호 회 단계 톤 배럴 킬로미터 킬로그램 킬로 미터 나노미터 나노 기가와트 메가와트 와트 등급 도 조 항 일 시간 세 거래일 회계연도 세대 세기 와트시 킬로와트시 킬로와트 메가와트시 기가와트시 테라와트시 테라와트 바이트 메가바이트 기가바이트 테라바이트 페타바이트 비트 큐비트 기가 테라 센티미터 센티 밀리미터 제곱미터 제곱킬로미터 세제곱미터 그램 밀리그램 헤르츠 메가헤르츠 기가헤르츠 볼트 암페어 마일 인치 피트 리터 밀리초 파운드 루피 페소 헤알 프랑 자유도 라운드 학년'.split(' ');
+  const U1='퍼센트포인트 퍼센트 베이시스포인트 포인트 달러 센트 엔 위안 유로 원 년물 년 개월 분기 주 분 초 층 위 차 호 회 단계 톤 배럴 킬로미터 킬로그램 킬로 미터 나노미터 나노 기가와트 메가와트 와트 등급 도 조 항 일 시간 세 거래일 회계연도 세대 세기 와트시 킬로와트시 킬로와트 메가와트시 기가와트시 테라와트시 테라와트 바이트 메가바이트 기가바이트 테라바이트 페타바이트 비트 큐비트 기가 테라 센티미터 센티 밀리미터 제곱미터 제곱킬로미터 세제곱미터 그램 밀리그램 헤르츠 메가헤르츠 기가헤르츠 볼트 암페어 마일 인치 피트 리터 밀리초 파운드 루피 페소 헤알 프랑 자유도 라운드 학년 개국 개년 개사 개소 개교 할'.split(' ');
   /* 두 음절 이상일 때만 받는 단위 (한 자리는 두 개, 세 명처럼 고유어로 읽는다) */
   const U2='명 대 건 개 곳 배 번 척 쌍 살 채 가구 토큰 계좌 자리 회사 도시 업체 기업 대학 병원 팀 잔 벌 그루 가지 군데 종목 장 편 인 평 석 표 해 달 점 선 계약 나라 국 시 기 종 화 쪽 마리 권 페이지 문제 문장 구 월'.split(' ');
   const BYLEN=(a,b)=>b.length-a.length;U1.sort(BYLEN);U2.sort(BYLEN);const ALL=[...U1,...U2].sort(BYLEN);
   /* 이 주, 이 분, 이 건처럼 가리키는 말과 겹치는 단위 */
-  const THIS=new Set('주 분 초 차 층 위 호 회 단계 등급 도 조 항 일 분기 포인트 시간 세 거래일 회계연도 세대 세기 기가 테라 라운드 학년 비트'.split(' '));
+  const THIS=new Set('주 분 초 차 층 위 호 회 단계 등급 도 조 항 일 분기 포인트 시간 세 거래일 회계연도 세대 세기 기가 테라 라운드 학년 비트 할'.split(' '));
   const MONEY=new Set(['달러','센트','엔','위안','유로','원']);
   const SPAN=/^ ?(?:연속|째|만에|동안|뒤|전|후|안에|간|치|짜리|이상|넘게|가까이|정도|사이)/;
+  /* 이 분, 이 주 앞에 이런 말이 오면 가리키는 말이 아니라 2분, 2주 */
+  const LAST=/(?:^|[ ,])(?:마지막|약|단|고작|불과|겨우) $/;
+  /* 코스닥은 삼 점 이칠 퍼센트 올라 칠백육십일이고요: 날짜가 아니라 지수 761 */
+  const LEVEL=/(?:코스닥|코스피|나스닥|다우|닛케이|니케이|러셀|S&P|에스앤피|지수)(?:은|는|이|가|도)? (?:[^.?!]{0,24}(?:퍼센트|포인트) (?:올라|오른|내려|내린|떨어져|떨어진|뛰어|뛴|빠져|빠진|밀려|밀린) )?$/;
   /* 수가 아닌 낱말과 모양이 같은 것: 단위 없이 나오면 바꾸지 않는다 */
   const WORD=new Set('일만 이천 사천 오만 이만 사만 천만 만일 만이 만사 천사 천이 천일 천구 백이 백일 백사 백구 백오 백미 구조 사조 이조 일조 오조 삼조 육조 칠조 팔조 십일 영'.split(' '));
   const JONG=c=>(c.charCodeAt(0)-0xac00)%28;   // 0 이면 받침 없음, 8 이면 ㄹ
@@ -589,26 +593,31 @@ const N=(()=>{
       const e=q+u.length,r=run(t,e);if(!tail(t,e))continue;
       const full=r;let v=val(c.parts);
       if(!sp&&!(u==='조'&&/법 $/.test(t.slice(0,c.start)))){   // 붙여 쓴 것은 월, 일, 년, 분기 등만 한 자리도 받는다
-        if(!['월','일','년','년물','분기'].includes(u)&&(txt.length<2||c.sp||dec))continue;
-        if(['분','초','시','점','대','도','기','종','장','인','국','구','선','해','표','석','평','권','화','차','세','주','회','호','위','조','항'].includes(u))continue;
+        if(!['월','일','년','년물','분기','단계','개월','개년','퍼센트','퍼센트포인트'].includes(u)&&(txt.length<2||c.sp||dec))continue;
+        if(['분','초','시','점','대','도','기','종','장','인','국','구','선','해','표','석','평','권','화','차','세','주','회','호','위','조','항','할'].includes(u)&&!(u==='주'&&txt==='오십이'))continue;   // 오십이주 는 52주
       }
-      if(one&&U2.includes(u)&&u!=='월')continue;
+      if(one&&U2.includes(u)&&u!=='월'&&!(u==='화'&&sp&&txt!=='이'&&/^(?:에서|에|의|부터|까지|는)/.test(r)))continue;   // 팔 화에서
       if(dec&&['월','일','시','번','차','호','위','층','분기','회계연도','거래일'].includes(u))continue;
       if(u==='월'){if(sp||c.parts.length!==1||c.parts[0][1]||v<1||v>12)continue;if(txt==='이'&&/^(?: ?(?:결손|공제|금))/.test(t.slice(e)))continue}
       if(u==='일'){
-        if(v<1||/^ 년/.test(t.slice(e)))continue;
-        if(!sp&&one&&!prevMonth){if(['오','사','일'].includes(txt)?!DAYNEXT.test(t.slice(e)):!(DAYNEXT.test(t.slice(e))||/^(?:까지|부터|에|짜리|간|째)/.test(r)||r===''))continue}
+        if(v<1||/^ 년/.test(t.slice(e))||/^ 점 [영공일이삼사오육칠팔구]/.test(t.slice(e)))continue;   // 삼십일 점 오 는 31.5
+        if(!sp&&one&&!prevMonth){if(['오','사','일'].includes(txt)?!DAYNEXT.test(t.slice(e)):!(DAYNEXT.test(t.slice(e))||/^(?:까지|부터|에|짜리|간|째)/.test(r)||txt!=='이'&&/^(?:은|과|엔)$/.test(r)||r===''))continue}
         if(!sp&&prevMonth&&v>31)continue;
         if(sp&&txt==='이')continue;
         if(!sp&&!prevMonth&&/십$/.test(txt)&&/(?:지수|배율|점수|변동성)[가-힣]* [^.]{0,8}$/.test(t.slice(0,c.start)))continue;
+        if(!sp&&!prevMonth&&v>31&&/십$/.test(txt)&&LEVEL.test(t.slice(0,c.start))&&/^(?:이|로|을|보다|에서|입)/.test(r))continue;   // 코스닥은 … 올라 칠백육십일이고요
         if(!sp&&(c.sp||big(c.parts)))continue;
       }
-      if(txt==='이'&&sp&&THIS.has(u)){if(!(u==='주'||u==='분'||u==='초'||u==='시간')||!(SPAN.test(t.slice(e))))continue}
+      if(txt==='이'&&sp&&THIS.has(u)){if(!(u==='주'||u==='분'||u==='초'||u==='시간')||!(SPAN.test(t.slice(e))||u!=='시간'&&(/^쯤/.test(r)||LAST.test(t.slice(0,c.start))&&!(u==='분'&&/^(?:이|께|들)/.test(r)))))continue}
+      if(u==='할'&&(txt==='일'||/^ (?:일|게|수|사람|때|것|거|말|줄|만)/.test(t.slice(e))))continue;
       if(txt==='사'&&sp&&u==='주'&&!SPAN.test(t.slice(e)))continue;
-      if(txt==='이'&&sp&&MONEY.has(u)&&!/^(?:쯤|대|짜리|씩|어치|면|예|이에|였|이었|까지|부터|로|보다|에서|이고|고|정도)/.test(r))continue;
+      if(txt==='이'&&sp&&MONEY.has(u)&&!/^(?:쯤|대|짜리|씩|어치|면|예|이에|였|이었|까지|부터|로|보다|에서|이고|고|정도)/.test(r)&&!(u==='원'&&/^ [일이삼사오육칠팔구십]+ 전(?![가-힣])/.test(t.slice(e))))continue;
       if((txt==='만'||t[c.start]==='만')&&(u==='세'||u==='살'||u==='년'))continue;
       if(u==='세'&&/^(?:계|금|대)/.test(t.slice(e-0)))continue;
       if(u==='점'&&/^ [일이삼사오육칠팔구영공]/.test(t.slice(e)))continue;
+      if(u==='대'&&sp&&/^ (?:마이너스|플러스|영 점)/.test(t.slice(e)))continue;   // 마이너스 십칠 점 삼 대 마이너스 십사 점 구
+      if(u==='잔'&&/^치/.test(r)||u==='위'&&txt==='백'&&/^에/.test(r))continue;     // 백 위에
+      if(u==='일'&&txt==='백'&&/^ (?:잔치|사진|떡|기도)/.test(t.slice(e)))continue;
       if(u==='조'&&one&&!/법 $/.test(t.slice(0,c.start)))continue;
       return {end:e,u,sp};
     }
@@ -616,6 +625,23 @@ const N=(()=>{
   }
   const INDEX=/(?:에스앤피|S&P|나스닥|러셀|코스피|코스닥|니케이|닛케이|다우|포춘|씨에스아이|CSI)(?:은|는|이|가)? $/;
   const NAMED=[[/(?:에스앤피|S&P) $/,'오백','500'],[/러셀 $/,'이천','2000'],[/나스닥 $/,'백','100'],[/코스피 $/,'이백','200'],[/코스닥 $/,'백오십','150'],[/(?:씨에스아이|CSI) $/,'삼백','300']];
+  const NEAR=/^ (?:정도|안팎|수준|가까이|이상|이하|선|근처|언저리|까지)/;
+  /* 백 하나만 있을 때 100으로 보는 자리. 가방일 때는 아니다 */
+  function hund(t,pre,nx){
+    if(/(?:명품|가죽|에코|핸드|숄더|토트|미니|새) $/.test(pre))return false;
+    return /^ (?:아래|넘|이하|이상|미만|밑)|^을 넘/.test(nx)||/(?:비중|점수|지수|확률|비율|기준|숫자)[은는이가]? $/.test(pre)&&/^(?:이면|이고|이에요|이라)/.test(nx)
+      ||/^이면/.test(nx)&&(t.match(/십[일이삼사오육칠팔구]?(?:이)?면 /g)||[]).length>1
+      ||/^으로/.test(nx)&&/[십백일이삼사오육칠팔구]에서 $/.test(pre)||/^에서 [일이삼사오육칠팔구십백]+으?로/.test(nx)||/^이 [일이삼사오육칠팔구십]+[이가] (?:됐|되|돼)/.test(nx);
+  }
+  /* 한 자리 수가 혼자 나와도 수로 보는 자리: 금리 오에서, 기대수익 구, 구가 아니라 칠이면 */
+  const KEY=/(?:기대수익|초과수익|수익률|금리|물가|변동성?|성장률|실제가)(?:을|를|이|가|은|는)? $|(?:기가와트시|메가와트시|기가와트|메가와트|퍼센트|조 원|억 원) 중 $/;
+  function lone(x,pre,nx){
+    if(x==='이'||x==='일')return false;
+    if(x!=='사'&&x!=='오'&&/^라고 (?:믿|가정|치고|보고|놓고|두고)/.test(nx))return true;
+    if(/^[이가] 아니라 [일이삼사오육칠팔구십백]+(?:이?면|이에요|예요|이?라|이?고)/.test(nx))return true;
+    if(/(?:^|[^가-힣])[일이삼사오육칠팔구십백]+[이가] 아니라 $/.test(pre)&&/^(?:이?면|이에요|예요|이?라|이?고)/.test(nx))return true;
+    return KEY.test(pre)&&/^(?:[,.]|에서|을 |로 |으로 |이면|[이가] 아니라|라는|라고 )/.test(nx)&&!(x==='사'&&/^라/.test(nx));
+  }
   function num(t,p,o){   // p 에서 시작하는 수 하나를 읽어 {end,out} 으로. 못 읽으면 null, 애매하면 {amb}
     const pre=t.slice(0,p);if(/(?:^|[^가-힣])(?:몇|수|제) $/.test(pre))return null;
     const nm=NAMED.find(([a,b])=>a.test(pre)&&t.startsWith(b,p)&&(bare(t,p+b.length)));
@@ -629,7 +655,13 @@ const N=(()=>{
       if(m&&v>1){let e=c.end+m[0].length,mm=m[1];while(mm&&!(low(mm)!=null&&(bare(t,e)))){mm=mm.slice(0,-1);e--}if(mm)push({rank:5,end:e,out:show(c.parts)+'분의 '+low(mm)})}
       /* 육십 대 사십, 십이 대 영 */
       m=t.slice(c.end).match(/^ 대 (?=[일이삼사오육칠팔구십백천영])/);
-      if(m){const q=c.end+m[0].length;let b2=null;for(const d of ints(t,q)){const b=bare(t,d.end),u=unit(t,d.end,{...d,start:q},false,false);if(u||!b)continue;const w=b==='none'?(t[d.end]===' '?0:2):1;if(!b2||w>b2.w||w===b2.w&&d.end>b2.end)b2={...d,w}}if(b2)push({rank:4,end:b2.end,out:show(c.parts)+' 대 '+show(b2.parts)})}
+      if(m){const q=c.end+m[0].length;let b2=null;
+        for(const d of ints(t,q)){
+          const b=bare(t,d.end),u=unit(t,d.end,{...d,start:q},false,false);if(u||!b)continue;
+          const x=val(d.parts),k=[b==='none'?(t[d.end]===' '?(NEAR.test(t.slice(d.end))?1.5:0):2):1,+(v+x===100||v+x===10),+!!o.ev?.has(show(d.parts)),d.end];   // 더해서 100이 되는 쪽(60 대 40이라는)
+          const i=b2?k.findIndex((y,j)=>y!==b2.k[j]):0;if(!b2||i>=0&&k[i]>b2.k[i])b2={...d,k}
+        }
+        if(b2)push({rank:4,end:b2.end,out:show(c.parts)+' 대 '+show(b2.parts)})}
       /* 소수 */
       m=t.slice(c.end).match(/^ 점 ([영공일이삼사오육칠팔구]+)/);
       if(m&&!big(c.parts)&&!c.sp){
@@ -653,14 +685,15 @@ const N=(()=>{
       }
       /* 단위 없는 정수 */
       if(/^[십백천만]$/.test(txt)&&/^여 /.test(t.slice(c.end)))push({rank:3,end:c.end+1,out:show(c.parts)+'여',s:show(c.parts)});
-      if(txt.length>1||'백영'.includes(txt)){
-        const b=bare(t,c.end),nx=t.slice(c.end),idx=INDEX.test(pre),jisu=/지수[가-힣]* [^.]{0,6}$/.test(pre);
+      const nx=t.slice(c.end),sign=/(?:마이너스|플러스) $/.test(pre)&&(txt==='이'?/^(?:[,.?!]|$| 사이)/:'사오'.includes(txt)?/^(?:[,.?!]|$|에서|로 |까지|예요|였| 사이)/:/^(?:[,.?!]|$|에서|으?로 |까지|이에요|예요|이?고|이?면|이?라|이었|였|이 |가 | 사이)/).test(nx);   // 마이너스 일이에요
+      if(txt.length>1||'백영'.includes(txt)||sign&&D.includes(txt)||D.includes(txt)&&lone(txt,pre,nx)||txt==='일'&&/^이면/.test(nx)&&/(?:^|[^가-힣])영이면/.test(t)){
+        const b=bare(t,c.end),idx=INDEX.test(pre),jisu=/지수[가-힣]* [^.]{0,6}$/.test(pre);
         if(!b||c.sp&&b==='tail'&&nx[0]&&0)continue;
-        if(txt==='영'&&!(/^(?:이고|이면|이라|이었|이에요|이죠|으로|보다|인)/.test(nx)||/^ (?:아래|위)/.test(nx)))continue;
-        if(txt==='백'&&!(/^(?:이 기준|이면|이에요|을|보다|에서|으로)/.test(nx)&&/지수|기준|이자|점수|평균|만점|크[면고니]|작[으고]/.test(t)))continue;
+        if(txt==='영'&&!(/^(?:이고|이면|이라|이었|이에요|이죠|으로|보다|인)/.test(nx)||/^ (?:아래|위)/.test(nx)||/^[,.]/.test(nx)&&/점 [영공일이삼사오육칠팔구]+,? (?:그리고 )?$/.test(pre)))continue;
+        if(txt==='백'&&!hund(t,pre,nx)&&!(/^(?:이 기준|이면|이에요|을|보다|에서|으로)/.test(nx)&&/지수|기준|이자|점수|평균|만점|크[면고니]|작[으고]/.test(t)))continue;
         if(WORD.has(txt)&&txt!=='영'&&!idx&&!jisu&&!(txt[1]==='조'&&o.jo&&/^(?:[,.]|에|를|가)/.test(nx)))continue;
-        if(b==='none'&&!(nx===''||/^[,.?!)"']/.test(nx)||/^ (?:빼기|더하기|곱하기|아래|위로|이상|이하|안팎|선|근처|정도|가까이|언저리|초반|중반|후반)/.test(nx)||idx||/(?:빼기|더하기|곱하기) $/.test(pre)))continue;
-        if(b==='none'&&big(c.parts)&&/^ [일이삼사오육칠팔구십백천]/.test(nx))continue;   // 육만 이백사십오의 앞토막
+        if(b==='none'&&!(nx===''||/^[,.?!)"']/.test(nx)||/^ (?:빼기|더하기|곱하기|아래|위로|이상|이하|안팎|선|근처|정도|가까이|언저리|초반|중반|후반|대비|사이|몫|넘|미만|밑)/.test(nx)||idx||c.parts[c.parts.length-1][1]>1&&/^ [가-힣A-Za-z]/.test(nx)||v>=100&&/(?:나머지|총|약) $/.test(pre)&&/^ (?!한 |두 |세 |네 |열|스물|서른|마흔|쉰|예순|일흔|여든|아흔)[가-힣A-Za-z]/.test(nx)||/(?:빼기|더하기|곱하기) $/.test(pre)))continue;
+        if(b==='none'&&big(c.parts)&&/^ (?:[일이삼사오육칠팔구십백천]{2}|[일이삼사오육칠팔구십백천]만)/.test(nx))continue;   // 육만 이백사십오의 앞토막
         alts.push({rank:1,end:c.end,out:show(c.parts),s:show(c.parts),b});
       }
     }
@@ -668,9 +701,22 @@ const N=(()=>{
     if(!alts.length)return null;
     const seen=[...new Map(alts.map(a=>[a.out,a])).values()];
     if(seen.length===1)return seen[0];
+    const [lo,hi]=[...seen].sort((a,b)=>a.end-b.end),two=seen.length===2&&hi.end-lo.end===1&&t[lo.end]==='이',rest=t.slice(lo.end);   // 이 가 조사(lo)인지 숫자 2(hi)인지
+    if(two&&/^이 (?:됐|되|돼|된|될|아니)/.test(rest))return lo;                         // 오 점 영일이 됐고
+    if(two&&/^이 (?:내려|내린|내렸|올라|올랐|오른|떨어|뛰|뛴|늘|줄|빠[져졌진]|밀[려렸린]|높|낮)/.test(rest)&&/[이가은는도] $/.test(pre))return hi;   // 고정형이 영 점 일이 내려
     /* 사십이면(40이면, 42면), 삼 점 팔이 공급(3.8이, 3.82): 같은 회차의 다른 숫자에 하나만 있으면 그것으로 */
     let hit=o.ev?seen.filter(a=>o.ev.has(a.s)):[];if(!hit.length&&o.ev?.wide)hit=seen.filter(a=>a.s.includes('.')&&o.ev.wide.has(a.s));
     if(hit.length===1)return hit[0];
+    if(two&&!o.strict){
+      const d=x=>(x.s.split('.')[1]||'').length;
+      if(d(hi)){
+        const k=new Set([...one(t,{strict:true}).matchAll(/\d\.(\d+)/g)].map(m=>m[1].length)),h=[lo,hi].filter(a=>k.has(d(a)));
+        if(k.size===1&&h.length===1)return h[0];                                       // 같은 줄의 다른 소수와 자릿수가 같은 쪽
+        if(/^이 [가-힣A-Za-z]/.test(rest)&&!NEAR.test(rest.slice(1))&&!/[이가] $/.test(pre))return lo;   // 한국 삼 점 육이 외국인에게
+        if(d(lo)===2||d(lo)===1&&parseFloat(lo.s.replace(/,/g,''))>=50)return lo;      // 이 점 삼영이요, 구십칠 점 칠이요
+      }else if(hi.b==='none')return hi;
+      else if(lo.s.replace(/,|0+$/g,'').length<3)return lo;                            // 백이십이고, 천오백이죠
+    }
     return {amb:seen.map(a=>a.out)};
   }
   /* 고유어 수 */
@@ -691,10 +737,18 @@ const N=(()=>{
         if(u==='시'&&/^(?:도|가|장)/.test(r))return null;
         if(m[4]==='한'&&!(u==='시간'||u==='시'&&/(?:오전|오후|새벽|밤|낮|저녁|아침) $/.test(t.slice(0,p))))return null;
       }
-      return {end:q+u.length,out:v+(PCT[u]||u)};
+      return {end:q+u.length,out:v+(PCT[u]||u),v,u};
     }
     return v>10?{end:q-1,out:String(v)}:null;
   }
+  /* 백여덟 곳, 이백열두 명 */
+  const MIX=new RegExp('^((?:[이삼사오육칠팔구]?천)?(?:[이삼사오육칠팔구]?백)?)(?=스무|'+[...Object.keys(NX),...Object.keys(N1)].join('|')+')');
+  function mixed(t,p){
+    const m=t.slice(p,p+8).match(MIX);if(!m||!m[1])return null;
+    const r=native(t,p+m[1].length);if(!r||!r.u||r.v<4&&!'명개곳건번'.includes(r.u))return null;
+    return {end:r.end,out:comma(low(m[1])+r.v)+(PCT[r.u]||r.u)};
+  }
+  const TRIO=/(?:통신|한국|국내|배터리|정유|조선|디스플레이|메모리|반도체|완성차|자동차|항공|게임|엔터|백화점|면세점|편의점|대형마트|카드|클라우드|글로벌|미국|일본|중국|유럽|대만) $/;
   function one(t,o){
     t=t.replace(/(^| )([일이삼사오육칠팔구십백천]+) (조|억) (?=[일이삼사오육칠팔구십백천]+(?:만|억)(?: |$)|원)/g,(m,a,b,c)=>low(b)==null?m:a+b+c+' ');
     let s='',i=0,mEnd=-1;o={...o,jo:/[십백]?[일이삼사오육칠팔구]조 원|십[일이삼사오육칠팔구]?조/.test(t)};
@@ -702,14 +756,20 @@ const N=(()=>{
       const c=t[i];
       if(HAN.test(c)&&(i===0||!/[가-힣A-Za-z0-9.]/.test(t[i-1]))){
         let r=null;
-        if('일이삼사오육칠팔구십백천만영'.includes(c)){
+        if('일이삼사오육칠팔구십백천만영'.includes(c)&&!/^일[곱흔]/.test(t.slice(i,i+2))){
           /* 삼에서 사 퍼센트, 사 오십 곳, 이삼 퍼센트 */
           const m=t.slice(i).match(new RegExp('^('+ONE+'|십)에서 (?='+ONE+'|십)'));
-          if(m){const x=num(t,i+m[0].length,{...o});if(x&&!x.amb&&(x.rank>=3)&&/%|bp|달러|원|엔|배|년|개월|명|대/.test(x.out)&&!x.mon){r={end:x.end,out:(m[1]==='십'?10:dv(m[1]))+'에서 '+x.out}}}
-          if(!r){const g=t.slice(i).match(new RegExp('^('+ONE+')( ?)('+ONE+')([십백천]?)(만|억|조)? ?(퍼센트포인트|퍼센트|명|곳|개월|개|년|배|달러|원|대|건|주|번)'));
-            if(g&&dv(g[3])===dv(g[1])+1&&!(g[2]&&g[1]==='이')&&tail(t,i+g[0].length)){const k={십:10,백:100,천:1000}[g[4]]||1;r={end:i+g[0].length,out:comma(dv(g[1])*k)+'~'+comma(dv(g[3])*k)+(g[5]?g[5]+' ':'')+(PCT[g[6]]||g[6])}}}
+          if(m){const x=num(t,i+m[0].length,{...o});if(x&&!x.amb&&(x.rank>=3)&&/%|bp|달러|원|엔|배|년|개월|명|대|\.\d+$/.test(x.out)&&!x.mon){r={end:x.end,out:(m[1]==='십'?10:dv(m[1]))+'에서 '+x.out}}}
+          if(!r){const g=t.slice(i).match(new RegExp('^('+ONE+')( ?)('+ONE+')([십백천]?)(만|억|조)? ?(퍼센트포인트|퍼센트|명|곳|개월|개|년|배|달러|원|대|건|주|번|월)'));
+            if(g&&dv(g[3])===dv(g[1])+1&&!(g[6]==='월'&&g[0].length>3)&&!(g[2]&&g[1]==='이')&&tail(t,i+g[0].length)){const k={십:10,백:100,천:1000}[g[4]]||1;r={end:i+g[0].length,out:comma(dv(g[1])*k)+'~'+comma(dv(g[3])*k)+(g[5]?g[5]+' ':'')+(PCT[g[6]]||g[6])}}}
+          if(!r&&c==='삼'&&t[i+1]==='사'&&TRIO.test(t.slice(0,i))&&tail(t,i+2)&&!/^ (?:[십백천만억조]|위|분|층|차|회|일|주|개|명|곳|년|배|건|번|대|퍼센트)/.test(t.slice(i+2)))r={end:i+2,out:'3사'};   // 통신 삼사도
+          if(!r)r=mixed(t,i);
           if(!r)r=num(t,i,{...o,month:mEnd>=0&&/^ ?$/.test(t.slice(mEnd,i))});
           if(r&&r.amb){o.amb&&o.amb.push([t.slice(Math.max(0,i-14),i+14),r.amb]);r=null}
+          if(r&&/\d원$/.test(r.out)){   // 오 원 오십 전
+            const z=t.slice(r.end).match(/^ ([이삼사오육칠팔구]?십[일이삼사오육칠팔구]?|[일이삼사오육칠팔구]) 전/);
+            if(z&&tail(t,r.end+z[0].length)&&!/^에/.test(run(t,r.end+z[0].length)))r={end:r.end+z[0].length,out:r.out+' '+low(z[1])+'전'};
+          }
         }else if((c==='시'||c==='유')&&t[i+1]==='월'&&tail(t,i+2))r={end:i+2,out:(c==='시'?'10':'6')+'월',mon:true};
         else r=native(t,i);
         if(r){s+=r.out;i=r.end;if(r.mon)mEnd=i;continue}
@@ -722,7 +782,7 @@ const N=(()=>{
   const memo=new Map();
   const f=(t,ev)=>{if(typeof t!=='string'||!/[일이삼사오육칠팔구십백천만영]|[가-힣] /.test(t))return t;const k=ev?ev.id+'|'+t:t;if(memo.has(k))return memo.get(k);const r=one(t,{ev});memo.set(k,r);return r};
   /* 한 회차에서 분명하게 읽힌 숫자 모음. 애매한 자리를 풀 때만 쓴다 */
-  f.ev=(id,texts)=>{const ev=new Set();ev.id=id;for(const t of texts)if(typeof t==='string')for(const m of one(t,{}).matchAll(/\d[\d,]*(?:\.\d+)?/g))ev.add(m[0]);return ev};
+  f.ev=(id,texts)=>{const ev=new Set();ev.id=id;for(const t of texts)if(typeof t==='string')for(const m of one(t,{strict:true}).matchAll(/\d[\d,]*(?:\.\d+)?/g))ev.add(m[0]);return ev};
   f.debug=(t,ev)=>{const amb=[];const r=one(t,{ev,amb});return{r,amb}};
   return f;
 })();
